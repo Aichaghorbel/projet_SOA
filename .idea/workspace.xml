@@ -5,105 +5,9 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="15620b3c-f397-45dc-b6cd-ae20097aeec8" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/api-gateway/Dockerfile" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/api-gateway/pom.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/api-gateway/src/main/java/com/educampus/gateway/GatewayApplication.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/api-gateway/src/main/java/com/educampus/gateway/filter/JwtAuthenticationFilter.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/api-gateway/src/main/resources/application.yml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/auth-service/Dockerfile" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/auth-service/pom.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/auth-service/src/main/java/com/educampus/auth/AuthApplication.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/auth-service/src/main/java/com/educampus/auth/config/AuthProperties.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/auth-service/src/main/java/com/educampus/auth/config/OpenApiConfig.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/auth-service/src/main/java/com/educampus/auth/config/PasswordConfig.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/auth-service/src/main/java/com/educampus/auth/controller/AuthController.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/auth-service/src/main/java/com/educampus/auth/dto/LoginRequest.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/auth-service/src/main/java/com/educampus/auth/dto/TokenResponse.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/auth-service/src/main/java/com/educampus/auth/exception/GlobalExceptionHandler.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/auth-service/src/main/java/com/educampus/auth/exception/InvalidCredentialsException.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/auth-service/src/main/java/com/educampus/auth/service/JwtService.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/auth-service/src/main/java/com/educampus/auth/service/UserStore.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/auth-service/src/main/resources/application.yml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/docs/auth-jwt.md" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/.editorconfig" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/.gitignore" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/README.md" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/angular.json" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/package-lock.json" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/package.json" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/src/app/app-routing.module.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/src/app/app.component.css" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/src/app/app.component.html" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/src/app/app.component.spec.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/src/app/app.component.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/src/app/app.module.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/src/app/components/academic/academic.component.css" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/src/app/components/academic/academic.component.html" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/src/app/components/academic/academic.component.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/src/app/components/administration/administration.component.css" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/src/app/components/administration/administration.component.html" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/src/app/components/administration/administration.component.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/src/app/components/architecture/architecture.component.css" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/src/app/components/architecture/architecture.component.html" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/src/app/components/architecture/architecture.component.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/src/app/components/dashboard/dashboard.component.css" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/src/app/components/dashboard/dashboard.component.html" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/src/app/components/dashboard/dashboard.component.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/src/app/components/footer/footer.component.css" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/src/app/components/footer/footer.component.html" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/src/app/components/footer/footer.component.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/src/app/components/navbar/navbar.component.css" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/src/app/components/navbar/navbar.component.html" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/src/app/components/navbar/navbar.component.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/src/app/components/portal/portal.component.css" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/src/app/components/portal/portal.component.html" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/src/app/components/portal/portal.component.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/src/app/components/sidebar/sidebar.component.css" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/src/app/components/sidebar/sidebar.component.html" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/src/app/components/sidebar/sidebar.component.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/src/app/components/smart-space/smart-space.component.css" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/src/app/components/smart-space/smart-space.component.html" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/src/app/components/smart-space/smart-space.component.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/src/app/core/models/index.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/src/app/core/services/mock-data.service.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/src/assets/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/src/assets/IIT.webp" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/src/assets/iit-1536x970-1.png" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/src/assets/images (1).jpg" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/src/assets/images.jpg" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/src/assets/project-architecture.jpg" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/src/favicon.ico" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/src/index.html" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/src/main.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/src/styles.css" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/tsconfig.app.json" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/tsconfig.json" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/FrontendInterface/tsconfig.spec.json" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/projet_SOA-feature-openapi-students-courses/academic-service/src/main/java/com/educampus/academic/config/KafkaStartupCheck.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/projet_SOA-feature-openapi-students-courses/academic-service/src/main/java/com/educampus/academic/config/SwaggerSecurityConfig.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/projet_SOA-feature-openapi-students-courses/academic-service/src/main/java/com/educampus/academic/config/UniversityAdministrationConfig.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/projet_SOA-feature-openapi-students-courses/academic-service/src/main/java/com/educampus/academic/exception/InvalidCertificationTypeException.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/projet_SOA-feature-openapi-students-courses/academic-service/src/main/java/com/educampus/academic/exception/UniversityAdministrationRejectedException.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/projet_SOA-feature-openapi-students-courses/academic-service/src/main/java/com/educampus/academic/exception/UniversityAdministrationUnavailableException.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/projet_SOA-feature-openapi-students-courses/academic-service/src/main/java/com/educampus/academic/service/CertificationRequestService.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/projet_SOA-feature-openapi-students-courses/academic-service/src/main/java/com/educampus/academic/soap/UniversityAdministrationClient.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/projet_SOA-feature-openapi-students-courses/academic-service/src/main/resources/xsd/university-administration.xsd" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/projet_SOA-feature-openapi-students-courses/academic-service/src/test/java/com/educampus/academic/contract/XsdContractSyncTest.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/projet_SOA-feature-openapi-students-courses/academic-service/src/test/java/com/educampus/academic/controller/EnrollmentControllerTest.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/projet_SOA-feature-openapi-students-courses/academic-service/src/test/java/com/educampus/academic/controller/ResultControllerTest.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/projet_SOA-feature-openapi-students-courses/academic-service/src/test/java/com/educampus/academic/dto/EnrollmentRequestValidationTest.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/projet_SOA-feature-openapi-students-courses/academic-service/src/test/java/com/educampus/academic/dto/ResultRequestValidationTest.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/projet_SOA-feature-openapi-students-courses/academic-service/src/test/java/com/educampus/academic/service/EnrollmentServiceTest.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/projet_SOA-feature-openapi-students-courses/academic-service/src/test/java/com/educampus/academic/service/ResultServiceTest.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.env.example" beforeDir="false" afterPath="$PROJECT_DIR$/.env.example" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.gitignore" beforeDir="false" afterPath="$PROJECT_DIR$/.gitignore" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/docker-compose.yml" beforeDir="false" afterPath="$PROJECT_DIR$/docker-compose.yml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/projet_SOA-feature-admin-data-model/university-administration/src/main/java/com/educampus/administration/service/EligibilityService.java" beforeDir="false" afterPath="$PROJECT_DIR$/projet_SOA-feature-admin-data-model/university-administration/src/main/java/com/educampus/administration/service/EligibilityService.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/projet_SOA-feature-openapi-students-courses/academic-service/pom.xml" beforeDir="false" afterPath="$PROJECT_DIR$/projet_SOA-feature-openapi-students-courses/academic-service/pom.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/projet_SOA-feature-openapi-students-courses/academic-service/src/main/java/com/educampus/academic/controller/CertificationController.java" beforeDir="false" afterPath="$PROJECT_DIR$/projet_SOA-feature-openapi-students-courses/academic-service/src/main/java/com/educampus/academic/controller/CertificationController.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/projet_SOA-feature-openapi-students-courses/academic-service/src/main/java/com/educampus/academic/exception/GlobalExceptionHandler.java" beforeDir="false" afterPath="$PROJECT_DIR$/projet_SOA-feature-openapi-students-courses/academic-service/src/main/java/com/educampus/academic/exception/GlobalExceptionHandler.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/projet_SOA-feature-openapi-students-courses/academic-service/src/main/resources/application.yml" beforeDir="false" afterPath="$PROJECT_DIR$/projet_SOA-feature-openapi-students-courses/academic-service/src/main/resources/application.yml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/projet_SOA-feature-openapi-students-courses/academic-service/src/main/resources/xsd/university-administration.xsd" beforeDir="false" afterPath="$PROJECT_DIR$/projet_SOA-feature-openapi-students-courses/academic-service/src/main/resources/xsd/university-administration.xsd" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -142,15 +46,15 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "RunOnceActivity.OpenProjectViewOnStart": "true",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "git-widget-placeholder": "Merging feature/soap-xsd-wsdl",
-    "kotlin-language-version-configured": "true",
-    "last_opened_file_path": "C:/projet_SOA/university-administration/src/test/java/com/educampus/administration/service"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;RunOnceActivity.OpenProjectViewOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;feature/soap-xsd-wsdl&quot;,
+    &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
+    &quot;last_opened_file_path&quot;: &quot;C:/projet_SOA/university-administration/src/test/java/com/educampus/administration/service&quot;
   }
-}]]></component>
+}</component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
       <recent name="C:\projet_SOA\university-administration\src\test\java\com\educampus\administration\service" />
@@ -159,6 +63,21 @@
       <recent name="C:\projet_SOA\university-administration\src\test\java\com\educampus\administration" />
       <recent name="C:\projet_SOA\university-administration\src\main\java\com\educampus\administration\service" />
     </key>
+  </component>
+  <component name="RunManager">
+    <configuration default="true" type="JetRunConfigurationType">
+      <module name="projet_SOA" />
+      <method v="2">
+        <option name="Make" enabled="true" />
+      </method>
+    </configuration>
+    <configuration default="true" type="KotlinStandaloneScriptRunConfigurationType">
+      <module name="projet_SOA" />
+      <option name="filePath" />
+      <method v="2">
+        <option name="Make" enabled="true" />
+      </method>
+    </configuration>
   </component>
   <component name="SpellCheckerSettings" RuntimeDictionaries="0" Folders="0" CustomDictionaries="0" DefaultDictionary="application-level" UseSingleDictionary="true" transferred="true" />
   <component name="TaskManager">

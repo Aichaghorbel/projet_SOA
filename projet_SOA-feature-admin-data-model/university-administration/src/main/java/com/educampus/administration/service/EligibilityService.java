@@ -19,7 +19,6 @@ public class EligibilityService {
             "STU-002", StudentStatus.ACTIVE,
             "STU-SUSP", StudentStatus.SUSPENDED,
             "STU-WDR", StudentStatus.WITHDRAWN,
-            "STU-GRAD", StudentStatus.GRADUATED);
             "STU-GRAD", StudentStatus.GRADUATED,
             "ETU2025101", StudentStatus.ACTIVE,
             "ETU2025102", StudentStatus.ACTIVE);
