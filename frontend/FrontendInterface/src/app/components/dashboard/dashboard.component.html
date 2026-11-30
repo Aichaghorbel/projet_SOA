@@ -1,0 +1,282 @@
+<div class="content-container">
+  <!-- Page Header -->
+  <div class="page-title-row">
+    <div class="page-title-block">
+      <h1>Tableau de Bord Général</h1>
+      <p class="page-subtitle">Plateforme universitaire centralisée EduCampus &bull; Institut International de Technologie</p>
+    </div>
+
+    <div class="page-actions">
+      <a routerLink="/academic" class="btn btn-primary">
+        <i class="fa-solid fa-graduation-cap"></i>
+        <span>Gestion Académique</span>
+      </a>
+      <a routerLink="/smart-space" class="btn btn-secondary">
+        <i class="fa-solid fa-door-open"></i>
+        <span>Réserver une Salle</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Loading / error states with retry -->
+  <div class="ui-card ui-card-body text-center" *ngIf="loading">
+    <i class="fa-solid fa-spinner fa-spin text-navy"></i>
+    <p class="text-muted mt-1">Chargement des indicateurs depuis l'API Gateway...</p>
+  </div>
+
+  <div class="ui-card ui-card-body" *ngIf="error && !loading">
+    <i class="fa-solid fa-circle-exclamation text-danger"></i>
+    <span>{{ error }}</span>
+    <button type="button" class="btn btn-primary btn-sm ml-2" (click)="retry()">
+      <i class="fa-solid fa-rotate-right"></i> Réessayer
+    </button>
+  </div>
+
+  <!-- Row 1: 4 Clean KPI Cards -->
+  <div class="kpi-grid" *ngIf="!loading">
+    <div class="kpi-card">
+      <div class="kpi-icon-box bg-blue">
+        <i class="fa-solid fa-user-graduate"></i>
+      </div>
+      <div class="kpi-data">
+        <span class="kpi-value">{{ students.length }}</span>
+        <span class="kpi-label">Étudiants Enregistrés</span>
+      </div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-icon-box bg-green">
+        <i class="fa-solid fa-door-open"></i>
+      </div>
+      <div class="kpi-data">
+        <span class="kpi-value">{{ availableRoomsCount }} / {{ rooms.length }}</span>
+        <span class="kpi-label">Salles Libres</span>
+      </div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-icon-box bg-gold">
+        <i class="fa-solid fa-book-bookmark"></i>
+      </div>
+      <div class="kpi-data">
+        <span class="kpi-value">{{ courses.length }} Cours</span>
+        <span class="kpi-label">Modules Actifs</span>
+      </div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-icon-box bg-purple">
+        <i class="fa-solid fa-certificate"></i>
+      </div>
+      <div class="kpi-data">
+        <span class="kpi-value">Conforme</span>
+        <span class="kpi-label">Statut Administratif</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 2: 2 Column Layout (60% / 40%) -->
+  <div class="dashboard-main-grid mt-4">
+    <!-- Left Column: The 3 Core Responsibilities Cards -->
+    <div class="main-col-left">
+      <div class="ui-card">
+        <div class="ui-card-header">
+          <div class="ui-card-title">
+            <i class="fa-solid fa-layer-group text-gold"></i>
+            <span>Services Majeurs d'EduCampus</span>
+          </div>
+          <span class="status-chip" [class.success]="!error" [class.warning]="error">
+            {{ error ? 'Données partielles' : 'Opérationnel' }}
+          </span>
+        </div>
+
+        <div class="ui-card-body pillars-list">
+          <!-- Pillar 1: Academic Service -->
+          <div class="pillar-row">
+            <div class="pillar-marker marker-blue"></div>
+            <div class="pillar-content">
+              <div class="pillar-head-line">
+                <h3>Gestion Académique & Cours</h3>
+                <span class="badge-subtle">Pôle Études</span>
+              </div>
+              <p class="pillar-description">
+                Gérer les étudiants, les cours, les inscriptions, les emplois du temps, les examens et les résultats.
+              </p>
+              <div class="pillar-quick-tags">
+                <span><i class="fa-solid fa-check text-success"></i> Profils étudiants</span>
+                <span><i class="fa-solid fa-check text-success"></i> Inscription aux matières</span>
+                <span><i class="fa-solid fa-check text-success"></i> Relevés de notes</span>
+              </div>
+            </div>
+            <a routerLink="/academic" class="btn btn-secondary btn-sm" title="Ouvrir le service académique">
+              <span>Accéder</span> <i class="fa-solid fa-chevron-right"></i>
+            </a>
+          </div>
+
+          <!-- Pillar 2: Smart Space & Exam -->
+          <div class="pillar-row">
+            <div class="pillar-marker marker-green"></div>
+            <div class="pillar-content">
+              <div class="pillar-head-line">
+                <h3>Espaces, Salles & Examens en Ligne</h3>
+                <span class="badge-subtle">Pôle Espaces</span>
+              </div>
+              <p class="pillar-description">
+                Gérer les réservations de salles, vérifier les disponibilités, corriger automatiquement les examens et transmettre leur progression.
+              </p>
+              <div class="pillar-quick-tags">
+                <span><i class="fa-solid fa-check text-success"></i> Salles sans conflit</span>
+                <span><i class="fa-solid fa-check text-success"></i> Évaluations en ligne</span>
+                <span><i class="fa-solid fa-check text-success"></i> Correction instantanée</span>
+              </div>
+            </div>
+            <a routerLink="/smart-space" class="btn btn-secondary btn-sm" title="Ouvrir le service des espaces et examens">
+              <span>Accéder</span> <i class="fa-solid fa-chevron-right"></i>
+            </a>
+          </div>
+
+          <!-- Pillar 3: Administration -->
+          <div class="pillar-row">
+            <div class="pillar-marker marker-purple"></div>
+            <div class="pillar-content">
+              <div class="pillar-head-line">
+                <h3>Administration Universitaire & Certifications</h3>
+                <span class="badge-subtle">Pôle Scolarité</span>
+              </div>
+              <p class="pillar-description">
+                Communiquer avec le système administratif de l'université pour vérifier le statut des étudiants, valider leur éligibilité et transmettre les demandes officielles de certification.
+              </p>
+              <div class="pillar-quick-tags">
+                <span><i class="fa-solid fa-check text-success"></i> Vérification d'éligibilité</span>
+                <span><i class="fa-solid fa-check text-success"></i> Quitus financier</span>
+                <span><i class="fa-solid fa-check text-success"></i> Attestations signées</span>
+              </div>
+            </div>
+            <a *ngIf="canManageAdmin" routerLink="/administration" class="btn btn-secondary btn-sm" title="Ouvrir le service administratif">
+              <span>Accéder</span> <i class="fa-solid fa-chevron-right"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Campus Highlight & Recent Activities -->
+    <div class="main-col-right">
+      <!-- Campus Visual Card -->
+      <div class="ui-card mb-4">
+        <div class="campus-thumb-wrap">
+          <img src="assets/IIT.webp" alt="Campus IIT Sfax" class="campus-hero-thumb">
+          <div class="campus-thumb-meta">
+            <h4>Institut International de Technologie</h4>
+            <p><i class="fa-solid fa-location-dot"></i> Route Mharza Km 1.5, Sfax - Tunisie</p>
+          </div>
+        </div>
+        <div class="campus-micro-gallery">
+          <div class="micro-photo-box">
+            <img src="assets/images (1).jpg" alt="Étudiants">
+            <span>Vie Étudiante</span>
+          </div>
+          <div class="micro-photo-box">
+            <img src="assets/images.jpg" alt="Laboratoires">
+            <span>Laboratoires</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Kafka Live: notifications + analytics consommés en temps réel -->
+      <div class="ui-card mb-4 kafka-live-card">
+        <div class="ui-card-header">
+          <div class="ui-card-title">
+            <i class="fa-solid fa-bolt text-gold"></i>
+            <span>Kafka Live</span>
+          </div>
+          <span class="status-chip" [class.success]="!kafkaError" [class.danger]="kafkaError">
+            {{ kafkaError ? 'SSE indisponible' : 'SSE connecté' }}
+          </span>
+        </div>
+        <div class="ui-card-body">
+          <div class="kafka-live-stats">
+            <div>
+              <div class="kafka-live-value">{{ liveEventCount }}</div>
+              <div class="kafka-live-label">Événements reçus</div>
+            </div>
+            <div>
+              <div class="kafka-live-value">{{ lastKafkaUpdate || '—' }}</div>
+              <div class="kafka-live-label">Dernière mise à jour</div>
+            </div>
+          </div>
+          <div class="kafka-live-sources">
+            <span><i class="fa-solid fa-bell"></i> notification-service · exam.graded</span>
+            <span><i class="fa-solid fa-chart-line"></i> analytics-service · résumé</span>
+          </div>
+          <div class="kafka-live-error" *ngIf="kafkaError">
+            <i class="fa-solid fa-circle-exclamation"></i>
+            <span>{{ kafkaError }}</span>
+            <button type="button" class="btn btn-secondary btn-sm" (click)="retry()">Réessayer</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Kafka Analytics Consumer Card -->
+      <div class="ui-card mb-4">
+        <div class="ui-card-header">
+          <div class="ui-card-title">
+            <i class="fa-solid fa-chart-line text-gold"></i>
+            <span>Analytics Examens (Kafka Consumer)</span>
+          </div>
+          <span class="status-chip success">Live SSE</span>
+        </div>
+        <div class="ui-card-body">
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center;margin-bottom:12px;">
+            <div>
+              <div style="font-size:1.35rem;font-weight:700;">{{ analytics.totalSubmissions }}</div>
+              <div style="font-size:0.78rem;color:#64748b;">Soumissions</div>
+            </div>
+            <div>
+              <div style="font-size:1.35rem;font-weight:700;color:#16a34a;">{{ analytics.passRatePercent }}%</div>
+              <div style="font-size:0.78rem;color:#64748b;">Réussite</div>
+            </div>
+            <div>
+              <div style="font-size:1.35rem;font-weight:700;color:#2563eb;">{{ analytics.averageScorePercent }}%</div>
+              <div style="font-size:0.78rem;color:#64748b;">Moyenne</div>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-around;font-size:0.8rem;padding-top:8px;border-top:1px solid #e2e8f0;">
+            <span><strong>A:</strong> {{ analytics.gradeDistribution['A'] || 0 }}</span>
+            <span><strong>B:</strong> {{ analytics.gradeDistribution['B'] || 0 }}</span>
+            <span><strong>C:</strong> {{ analytics.gradeDistribution['C'] || 0 }}</span>
+            <span><strong>D:</strong> {{ analytics.gradeDistribution['D'] || 0 }}</span>
+            <span><strong>F:</strong> {{ analytics.gradeDistribution['F'] || 0 }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Activities Feed -->
+      <div class="ui-card">
+        <div class="ui-card-header">
+          <div class="ui-card-title">
+            <i class="fa-solid fa-clock-rotate-left text-muted"></i>
+            <span>Activités Récentes</span>
+          </div>
+        </div>
+        <div class="ui-card-body activities-list-compact">
+          <div class="activity-compact-item" *ngFor="let act of recentActivities">
+            <div class="act-dot" [ngClass]="act.colorClass">
+              <i class="fa-solid" [ngClass]="act.icon"></i>
+            </div>
+            <div class="act-text">
+              <div class="act-title-line">
+                <span class="act-heading">{{ act.title }}</span>
+                <span class="act-time-lbl">{{ act.time }}</span>
+              </div>
+              <p class="act-summary">{{ act.description }}</p>
+            </div>
+          </div>
+          <p class="text-muted text-center" *ngIf="recentActivities.length === 0">
+            Aucune activité récente. Les événements Kafka apparaîtront ici.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

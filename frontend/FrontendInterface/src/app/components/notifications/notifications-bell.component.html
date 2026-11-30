@@ -1,0 +1,54 @@
+<div class="notif-wrapper">
+  <button
+    type="button"
+    class="notif-bell-btn"
+    (click)="toggleDropdown()"
+    title="Notifications Kafka (topics: exam.graded, exam.session.opened)">
+    <i class="fa-solid fa-bell"></i>
+    <span class="notif-badge" *ngIf="unreadCount > 0">{{ unreadCount }}</span>
+  </button>
+
+  <div class="notif-dropdown" *ngIf="isOpen">
+    <div class="notif-header">
+      <div class="notif-title-group">
+        <span class="notif-title">Notifications Examens</span>
+        <span class="notif-topic-pill">
+          <span class="dot" [class.online]="liveConnected"></span>
+          {{ liveConnected ? 'SSE connecté · Kafka temps réel' : (streamError ? 'Reconnexion SSE…' : 'Sync périodique (15 s)') }}
+        </span>
+      </div>
+      <button type="button" class="notif-refresh-btn" (click)="refreshNow()" title="Rafraîchir">
+        <i class="fa-solid fa-rotate-right"></i>
+      </button>
+    </div>
+
+    <div class="notif-error" *ngIf="loadError || streamError">
+      <i class="fa-solid fa-circle-exclamation"></i>
+      <span>{{ loadError || streamError }}</span>
+    </div>
+
+    <div class="notif-list" *ngIf="notifications.length > 0; else emptyState">
+      <div class="notif-item" *ngFor="let n of notifications">
+        <div class="notif-grade" [class.passed]="n.passed" [class.failed]="!n.passed">
+          {{ n.grade }}
+        </div>
+        <div class="notif-body">
+          <div class="notif-msg">{{ n.message }}</div>
+          <div class="notif-meta">
+            <span>Session #{{ n.examSessionId }}</span>
+            <span>•</span>
+            <span>{{ n.receivedAt | date:'shortTime' }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <ng-template #emptyState>
+      <div class="notif-empty">
+        <i class="fa-regular fa-bell-slash"></i>
+        <p>Aucune notification reçue pour le moment.</p>
+        <small>Soumettez un examen dans Smart Space pour déclencher un événement Kafka.</small>
+      </div>
+    </ng-template>
+  </div>
+</div>

@@ -1,0 +1,329 @@
+<div class="content-container">
+  <!-- Page Header -->
+  <div class="page-title-row">
+    <div class="page-title-block">
+      <h1>Mon Espace Personnel</h1>
+      <p class="page-subtitle">Vue personnalisée pour : {{ authService.roleLabel }} &bull; {{ username }}</p>
+    </div>
+
+    <div class="role-segmented-toggle">
+      <span class="role-pill-btn active">
+        <i class="fa-solid fa-shield-halved"></i> {{ authService.roleLabel }}
+      </span>
+    </div>
+  </div>
+
+  <!-- User Banner: profil réellement authentifié -->
+  <div class="ui-card user-banner-clean mb-4">
+    <div class="banner-left-info">
+      <div class="avatar-circle-simple" [class.teacher]="role === 'teacher'" [class.admin]="role === 'admin'">
+        <span>{{ initials }}</span>
+      </div>
+      <div>
+        <div class="banner-name-row">
+          <h2 class="banner-user-name">{{ username }}</h2>
+          <span class="status-chip" [class.success]="role === 'student'"
+            [class.navy]="role === 'teacher'" [class.neutral]="role === 'admin'">
+            {{ authService.roleLabel }}
+          </span>
+        </div>
+        <p class="banner-role-sub">Autorités JWT : <span class="font-mono">{{ rolesLabel }}</span></p>
+      </div>
+    </div>
+
+    <div class="banner-pills-right" *ngIf="role === 'student'">
+      <div class="stat-pill-box">
+        <span class="sp-label">Cours</span>
+        <span class="sp-val text-navy">{{ courses.length }}</span>
+      </div>
+      <div class="stat-pill-box">
+        <span class="sp-label">Résultats</span>
+        <span class="sp-val text-navy">{{ grades.length }}</span>
+      </div>
+      <div class="stat-pill-box">
+        <span class="sp-label">Attestations</span>
+        <span class="sp-val text-gold">{{ certificates.length }}</span>
+      </div>
+    </div>
+
+    <div class="banner-pills-right" *ngIf="role === 'teacher'">
+      <div class="stat-pill-box">
+        <span class="sp-label">Enseignements</span>
+        <span class="sp-val text-navy">{{ courses.length }}</span>
+      </div>
+      <div class="stat-pill-box">
+        <span class="sp-label">Étudiants</span>
+        <span class="sp-val text-navy">{{ students.length }}</span>
+      </div>
+      <div class="stat-pill-box">
+        <span class="sp-label">Réservations</span>
+        <span class="sp-val text-success">{{ reservations.length }}</span>
+      </div>
+    </div>
+
+    <div class="banner-pills-right" *ngIf="role === 'admin'">
+      <div class="stat-pill-box">
+        <span class="sp-label">Effectif</span>
+        <span class="sp-val text-navy">{{ students.length }}</span>
+      </div>
+      <div class="stat-pill-box">
+        <span class="sp-label">Demandes</span>
+        <span class="sp-val text-gold">{{ certificates.length }}</span>
+      </div>
+      <div class="stat-pill-box">
+        <span class="sp-label">Cours actifs</span>
+        <span class="sp-val text-success">{{ courses.length }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading / error states -->
+  <div class="ui-card ui-card-body text-center" *ngIf="loading">
+    <i class="fa-solid fa-spinner fa-spin text-navy"></i>
+    <p class="text-muted mt-1">Chargement de votre espace depuis l'API Gateway...</p>
+  </div>
+
+  <div class="ui-card ui-card-body" *ngIf="error && !loading">
+    <i class="fa-solid fa-circle-exclamation text-danger"></i>
+    <span>{{ error }}</span>
+    <button type="button" class="btn btn-primary btn-sm ml-2" (click)="load()">
+      <i class="fa-solid fa-rotate-right"></i> Réessayer
+    </button>
+  </div>
+
+  <ng-container *ngIf="!loading && !error">
+    <!-- ==================== ÉTUDIANT ==================== -->
+    <div *ngIf="role === 'student'">
+      <div class="cards-grid-3 mb-4">
+        <div class="ui-card simple-action-card">
+          <div class="sac-head"><i class="fa-solid fa-book-bookmark text-gold"></i><h3>Mes Cours</h3></div>
+          <p class="sac-info">{{ courses.length }} modules disponibles</p>
+          <span class="sac-date"><i class="fa-solid fa-check text-success"></i> Données Academic Service</span>
+          <a routerLink="/academic" class="btn btn-primary w-full mt-3"><i class="fa-solid fa-list"></i> Consulter</a>
+        </div>
+        <div class="ui-card simple-action-card">
+          <div class="sac-head"><i class="fa-solid fa-laptop-code text-navy"></i><h3>Examen en Ligne</h3></div>
+          <p class="sac-info">Épreuve interactive & correction automatique</p>
+          <span class="sac-date"><i class="fa-solid fa-bolt text-gold"></i> Kafka & gRPC</span>
+          <a routerLink="/smart-space" class="btn btn-secondary w-full mt-3"><i class="fa-solid fa-play"></i> Démarrer</a>
+        </div>
+        <div class="ui-card simple-action-card">
+          <div class="sac-head"><i class="fa-solid fa-stamp text-purple"></i><h3>Attestations</h3></div>
+          <p class="sac-info">{{ certificates.length }} documents officiels</p>
+          <span class="sac-date"><i class="fa-solid fa-qrcode"></i> Signature & cachet IIT</span>
+          <a routerLink="/portal" class="btn btn-secondary w-full mt-3"><i class="fa-solid fa-file-contract"></i> Mes documents</a>
+        </div>
+      </div>
+
+      <!-- Demande d attestation : identite reelle du JWT, eligibilite SOAP, soumission REST -->
+      <div class="ui-card ui-card-body mb-4">
+        <div class="ui-card-header" style="padding:0;">
+          <div class="ui-card-title">
+            <i class="fa-solid fa-file-circle-plus text-gold"></i>
+            <span>Demander une attestation officielle</span>
+          </div>
+          <span class="badge-subtle" *ngIf="myStudentNumber">{{ myStudentNumber }}</span>
+        </div>
+        <p class="text-muted" *ngIf="!myStudentNumber">Chargement de votre dossier étudiant...</p>
+
+        <div class="form-grid-2 mt-3" *ngIf="myStudentNumber">
+          <div class="form-group">
+            <label class="form-label">Type de document</label>
+            <select class="form-control" [(ngModel)]="certType">
+              <option value="ENROLLMENT_CERTIFICATE">Certificat de scolarité</option>
+              <option value="TRANSCRIPT">Relevé de notes</option>
+              <option value="SUCCESS_CERTIFICATE">Attestation de réussite</option>
+              <option value="DEGREE_CERTIFICATE">Diplôme</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Éligibilité (SOAP University Administration)</label>
+            <div class="mt-1">
+              <span class="status-chip success" *ngIf="eligibility?.eligible">Éligible</span>
+              <span class="status-chip danger" *ngIf="eligibility && !eligibility.eligible">
+                Non éligible ({{ eligibility.status }})
+              </span>
+              <span class="text-muted" *ngIf="!eligibility && !eligibilityError">Vérification...</span>
+              <span class="text-danger" *ngIf="eligibilityError">{{ eligibilityError }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-3" *ngIf="myStudentNumber">
+          <button class="btn btn-primary" (click)="submitMyCertificate()"
+                  [disabled]="submittingCertificate || (eligibility && !eligibility.eligible)">
+            <i class="fa-solid fa-paper-plane"></i> Transmettre la demande
+          </button>
+          <span class="text-success ml-2" *ngIf="certSubmitted">{{ certSubmitted }}</span>
+          <span class="text-danger ml-2" *ngIf="certError">{{ certError }}</span>
+        </div>
+      </div>
+
+      <div class="portal-two-cols">
+        <div class="ui-card">
+          <div class="ui-card-header">
+            <div class="ui-card-title"><i class="fa-solid fa-book-bookmark text-navy"></i><span>Mes Modules</span></div>
+            <a routerLink="/academic" class="btn-link-sm">Voir tout &rarr;</a>
+          </div>
+          <table class="clean-table">
+            <thead><tr><th>Code</th><th>Module</th><th>Enseignant</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let c of courses.slice(0, 5)">
+                <td><span class="font-mono">{{ c.code }}</span></td>
+                <td>{{ c.title }}</td>
+                <td>{{ c.teacher }}</td>
+              </tr>
+              <tr *ngIf="courses.length === 0">
+                <td colspan="3" class="text-center text-muted">Aucun cours disponible pour le moment.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="ui-card">
+          <div class="ui-card-header">
+            <div class="ui-card-title"><i class="fa-solid fa-square-poll-vertical text-gold"></i><span>Mes Résultats</span></div>
+          </div>
+          <table class="clean-table">
+            <thead><tr><th>Matière</th><th>Note</th><th>Statut</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let g of grades.slice(0, 5)">
+                <td>{{ g.courseTitle }}</td>
+                <td><strong>{{ g.finalScore }}</strong> / 20</td>
+                <td><span class="status-chip success">{{ g.status }}</span></td>
+              </tr>
+              <tr *ngIf="grades.length === 0">
+                <td colspan="3" class="text-center text-muted">Aucun résultat publié pour le moment.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== ENSEIGNANT ==================== -->
+    <div *ngIf="role === 'teacher'">
+      <div class="cards-grid-3 mb-4">
+        <div class="ui-card simple-action-card">
+          <div class="sac-head"><i class="fa-solid fa-door-open text-navy"></i><h3>Réserver une Salle</h3></div>
+          <p class="sac-info">{{ reservations.length }} réservations enregistrées</p>
+          <span class="sac-date"><i class="fa-solid fa-check text-success"></i> Vérification des conflits</span>
+          <a routerLink="/smart-space" class="btn btn-primary w-full mt-3"><i class="fa-solid fa-calendar-plus"></i> Réserver</a>
+        </div>
+        <div class="ui-card simple-action-card">
+          <div class="sac-head"><i class="fa-solid fa-chalkboard-user text-gold"></i><h3>Mes Enseignements</h3></div>
+          <p class="sac-info">{{ courses.length }} cours au catalogue</p>
+          <span class="sac-date"><i class="fa-solid fa-users"></i> {{ students.length }} étudiants</span>
+          <a routerLink="/academic" class="btn btn-secondary w-full mt-3"><i class="fa-solid fa-list"></i> Consulter</a>
+        </div>
+        <div class="ui-card simple-action-card">
+          <div class="sac-head"><i class="fa-solid fa-square-poll-vertical text-purple"></i><h3>Correction</h3></div>
+          <p class="sac-info">Suivi temps réel des épreuves</p>
+          <span class="sac-date"><i class="fa-solid fa-chart-line"></i> Flux SSE / Kafka</span>
+          <a routerLink="/smart-space" class="btn btn-secondary w-full mt-3"><i class="fa-solid fa-eye"></i> Voir</a>
+        </div>
+      </div>
+      <div class="portal-two-cols">
+        <div class="ui-card">
+          <div class="ui-card-header">
+            <div class="ui-card-title"><i class="fa-solid fa-book-bookmark text-navy"></i><span>Cours</span></div>
+          </div>
+          <table class="clean-table">
+            <thead><tr><th>Code</th><th>Module</th><th>Effectif</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let c of courses.slice(0, 5)">
+                <td><span class="font-mono">{{ c.code }}</span></td>
+                <td>{{ c.title }}</td>
+                <td>{{ c.enrolledCount }} / {{ c.maxCapacity }}</td>
+              </tr>
+              <tr *ngIf="courses.length === 0">
+                <td colspan="3" class="text-center text-muted">Aucun cours disponible.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="ui-card">
+          <div class="ui-card-header">
+            <div class="ui-card-title"><i class="fa-solid fa-calendar-check text-gold"></i><span>Réservations</span></div>
+          </div>
+          <table class="clean-table">
+            <thead><tr><th>Salle</th><th>Date</th><th>Statut</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let res of reservations.slice(0, 5)">
+                <td>{{ res.roomName }}</td>
+                <td>{{ res.date }} {{ res.startTime }}</td>
+                <td><span class="status-chip success">Confirmé</span></td>
+              </tr>
+              <tr *ngIf="reservations.length === 0">
+                <td colspan="3" class="text-center text-muted">Aucune réservation enregistrée.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== ADMINISTRATION ==================== -->
+    <div *ngIf="role === 'admin'">
+      <div class="cards-grid-3 mb-4">
+        <div class="ui-card simple-action-card">
+          <div class="sac-head"><i class="fa-solid fa-user-check text-navy"></i><h3>Éligibilité</h3></div>
+          <p class="sac-info">{{ students.length }} dossiers étudiants</p>
+          <span class="sac-date"><i class="fa-solid fa-check text-success"></i> SOAP University Admin</span>
+          <a routerLink="/administration" class="btn btn-primary w-full mt-3"><i class="fa-solid fa-magnifying-glass"></i> Auditer</a>
+        </div>
+        <div class="ui-card simple-action-card">
+          <div class="sac-head"><i class="fa-solid fa-certificate text-gold"></i><h3>Attestations</h3></div>
+          <p class="sac-info">{{ certificates.length }} demandes enregistrées</p>
+          <span class="sac-date"><i class="fa-solid fa-qrcode"></i> Documents officiels</span>
+          <a routerLink="/administration" class="btn btn-secondary w-full mt-3"><i class="fa-solid fa-file-contract"></i> Gérer</a>
+        </div>
+        <div class="ui-card simple-action-card">
+          <div class="sac-head"><i class="fa-solid fa-graduation-cap text-purple"></i><h3>Cours & Examens</h3></div>
+          <p class="sac-info">{{ courses.length }} modules actifs</p>
+          <span class="sac-date"><i class="fa-solid fa-users"></i> Suivi des inscriptions</span>
+          <a routerLink="/academic" class="btn btn-secondary w-full mt-3"><i class="fa-solid fa-list"></i> Voir</a>
+        </div>
+      </div>
+      <div class="portal-two-cols">
+        <div class="ui-card">
+          <div class="ui-card-header">
+            <div class="ui-card-title"><i class="fa-solid fa-stamp text-navy"></i><span>Dernières Demandes</span></div>
+          </div>
+          <table class="clean-table">
+            <thead><tr><th>Référence</th><th>Étudiant</th><th>Document</th><th>Statut</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let cert of certificates.slice(0, 5)">
+                <td><span class="font-mono">{{ cert.referenceNumber }}</span></td>
+                <td>{{ cert.studentName }}</td>
+                <td>{{ cert.documentType }}</td>
+                <td><span class="status-chip success">{{ cert.status }}</span></td>
+              </tr>
+              <tr *ngIf="certificates.length === 0">
+                <td colspan="4" class="text-center text-muted">Aucune demande de certification.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="ui-card">
+          <div class="ui-card-header">
+            <div class="ui-card-title"><i class="fa-solid fa-user-graduate text-gold"></i><span>Étudiants inscrits</span></div>
+          </div>
+          <table class="clean-table">
+            <thead><tr><th>Matricule</th><th>Nom</th><th>Filière</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let s of students.slice(0, 5)">
+                <td><span class="font-mono">{{ s.matricule }}</span></td>
+                <td>{{ s.firstName }} {{ s.lastName }}</td>
+                <td>{{ s.branch }}</td>
+              </tr>
+              <tr *ngIf="students.length === 0">
+                <td colspan="3" class="text-center text-muted">Aucun étudiant enregistré.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+</div>

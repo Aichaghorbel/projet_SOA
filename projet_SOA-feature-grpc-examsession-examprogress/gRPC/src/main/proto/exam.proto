@@ -1,0 +1,189 @@
+syntax = "proto3";
+package educampus.exam.v1;
+option java_package = "com.educampus.smartspace.grpc.exam";
+option java_multiple_files = true;
+option java_outer_classname = "ExamProto";
+
+enum ProgressStatus {
+  PROGRESS_STATUS_UNSPECIFIED = 0;
+  CORRECTING = 1;
+  CORRECTED = 2;
+  ERROR = 3;
+}
+
+enum QuestionType {
+  QUESTION_TYPE_UNSPECIFIED = 0;
+  MCQ = 1;
+  SHORT_ANSWER = 2;
+}
+
+// ===== Authoring messages =====
+
+message ResponseOptionInput {
+  string option_letter = 1;
+  string option_text = 2;
+  bool is_correct = 3;
+}
+
+message ResponseOption {
+  int64 id = 1;
+  int64 question_id = 2;
+  string option_letter = 3;
+  string option_text = 4;
+  bool is_correct = 5;
+}
+
+message CreateQuestionRequest {
+  int64 exam_id = 1;
+  int32 question_number = 2;
+  QuestionType type = 3;
+  string text = 4;
+  double max_points = 5;
+  repeated ResponseOptionInput options = 6;
+  repeated string reference_answers = 7;
+}
+
+message CreateQuestionResponse {
+  int64 id = 1;
+  int64 exam_id = 2;
+  int32 question_number = 3;
+  QuestionType type = 4;
+  string text = 5;
+  double max_points = 6;
+  repeated ResponseOption options = 7;
+  repeated string reference_answers = 8;
+}
+
+message CreateResponseOptionRequest {
+  int64 question_id = 1;
+  string option_letter = 2;
+  string option_text = 3;
+  bool is_correct = 4;
+}
+
+message CreateResponseOptionResponse {
+  int64 id = 1;
+  int64 question_id = 2;
+  string option_letter = 3;
+  string option_text = 4;
+  bool is_correct = 5;
+}
+
+message CreateExamSessionRequest {
+  int64 exam_id = 1;
+  int64 student_id = 2;
+  int64 room_id = 3;
+  double max_score = 4;
+  int32 duration_min = 5; // durée autorisée, fixée par l'enseignant
+}
+
+message CreateExamSessionResponse {
+  int64 id = 1;
+  int64 exam_id = 2;
+  int64 student_id = 3;
+  int64 room_id = 4;
+  string status = 5;
+  double max_score = 6;
+  string started_at = 7;
+  string submitted_at = 8;
+  int32 duration_min = 9;
+  string ends_at = 10; // échéance serveur, vide tant que la session n'est pas ouverte
+}
+
+// Ouverture d'une session préparée : démarre le chrono serveur et notifie l'étudiant.
+message OpenExamSessionRequest {
+  int64 session_id = 1;
+  int32 duration_min = 2; // 0 = utiliser la durée enregistrée à la création
+}
+
+// ===== Lecture des données d'examen (facade REST Academic -> gRPC SmartSpace) =====
+
+message GetExamSessionRequest {
+  int64 session_id = 1;
+}
+
+message ListExamSessionsRequest {
+  int64 student_id = 1; // 0 = tous les étudiants
+  int64 exam_id = 2;    // 0 = tous les examens
+}
+
+message ListExamSessionsResponse {
+  repeated CreateExamSessionResponse sessions = 1;
+}
+
+message ListQuestionsRequest {
+  int64 exam_id = 1;
+}
+
+message ListQuestionsResponse {
+  repeated CreateQuestionResponse questions = 1;
+}
+
+message UpdateQuestionRequest {
+  int64 question_id = 1;
+  CreateQuestionRequest question = 2;
+}
+
+message DeleteQuestionRequest {
+  int64 question_id = 1;
+}
+
+message DeleteQuestionResponse {
+  bool success = 1;
+}
+
+// ===== Passage / correction =====
+
+message StudentAnswerInput {
+  int64 question_id = 1;
+  int64 selected_option_id = 2;   // for MCQ (0 if not applicable)
+  string text_response = 3;        // for SHORT_ANSWER (empty if not applicable)
+}
+
+message ExamSubmissionRequest {
+  int64 exam_session_id = 1;
+  int64 exam_id = 2;
+  int64 student_id = 3;
+  repeated StudentAnswerInput answers = 4;
+}
+
+message ExamSubmissionResponse {
+  int64 exam_session_id = 1;
+  double total_score = 2;
+  double max_score = 3;
+  string grade = 4;
+  bool passed = 5;
+}
+
+message ExamProgressEvent {
+  int64 exam_session_id = 1;
+  int64 question_id = 2;
+  int32 question_number = 3;
+  ProgressStatus status = 4;
+  double points_earned = 5;
+  int32 progress_percentage = 6;
+  string timestamp = 7;
+  bool is_final = 8;
+  // Événement synthétique envoyé après la dernière question : contient le
+  // résultat complet pour que la façade SSE Academic puisse émettre "completed".
+  ExamSubmissionResponse final_result = 9;
+}
+
+// Préparation des examens (enseignant) — façade REST SmartSpace et façade REST Academic.
+service ExamAuthoringService {
+  rpc CreateQuestion(CreateQuestionRequest) returns (CreateQuestionResponse);
+  rpc CreateResponseOption(CreateResponseOptionRequest) returns (CreateResponseOptionResponse);
+  rpc CreateExamSession(CreateExamSessionRequest) returns (CreateExamSessionResponse);
+  rpc OpenExamSession(OpenExamSessionRequest) returns (CreateExamSessionResponse);
+  rpc GetExamSession(GetExamSessionRequest) returns (CreateExamSessionResponse);
+  rpc ListExamSessions(ListExamSessionsRequest) returns (ListExamSessionsResponse);
+  rpc ListQuestions(ListQuestionsRequest) returns (ListQuestionsResponse);
+  rpc UpdateQuestion(UpdateQuestionRequest) returns (CreateQuestionResponse);
+  rpc DeleteQuestion(DeleteQuestionRequest) returns (DeleteQuestionResponse);
+}
+
+// Passage / correction (étudiant).
+service ExamService {
+  rpc SubmitExam(ExamSubmissionRequest) returns (ExamSubmissionResponse);
+  rpc StreamExamProgress(ExamSubmissionRequest) returns (stream ExamProgressEvent);
+}

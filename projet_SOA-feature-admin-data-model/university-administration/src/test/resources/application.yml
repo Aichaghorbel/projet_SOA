@@ -1,0 +1,27 @@
+# ==========================================================
+# EduCampus: University Administration (SOAP)
+# Test Configuration Overrides
+# ==========================================================
+
+spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+      - org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration
+
+admin:
+  db:
+    enabled: false
+  kafka:
+    enabled: false
+
+# Disable OpenTelemetry SDK in test context
+# ManifestResourceProvider fails when MANIFEST.MF is not on classpath
+otel:
+  sdk:
+    disabled: true
+
+management:
+  tracing:
+    sampling:
+      probability: 0.0

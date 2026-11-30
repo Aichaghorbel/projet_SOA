@@ -1,0 +1,38 @@
+<header class="topbar-container">
+  <div class="topbar-left">
+    <div class="breadcrumb-trail">
+      <span class="univ-crumb"><i class="fa-solid fa-graduation-cap text-gold"></i> IIT Sfax</span>
+      <span class="crumb-separator">/</span>
+      <span class="active-crumb">{{ pageTitle }}</span>
+    </div>
+  </div>
+
+  <div class="topbar-right">
+    <div class="date-chip">
+      <i class="fa-regular fa-calendar"></i>
+      <span>{{ currentDate }}</span>
+    </div>
+
+    <div class="topbar-badge-status">
+      <span class="status-pulse-dot"></span>
+      <span>Année 2025-2026</span>
+    </div>
+
+    <app-notifications-bell *ngIf="authService.isAuthenticated"></app-notifications-bell>
+
+    <div class="topbar-avatar-pill">
+      <div class="pill-avatar">
+        <span>{{ initials }}</span>
+      </div>
+      <div class="pill-user-meta">
+        <span class="pill-name">{{ username }}</span>
+        <span class="pill-role">{{ rolesLabel }}</span>
+      </div>
+    </div>
+
+    <button type="button" class="topbar-logout-btn" (click)="logout()" title="Se déconnecter">
+      <i class="fa-solid fa-right-from-bracket"></i>
+      <span>Déconnexion</span>
+    </button>
+  </div>
+</header>

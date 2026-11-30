@@ -1,0 +1,105 @@
+<div class="auth-page">
+  <div class="auth-shell">
+    <div class="auth-brand-panel">
+      <div class="auth-brand-top">
+        <img src="assets/iit-1536x970-1.png" alt="Logo IIT" class="auth-logo">
+        <div>
+          <span class="auth-brand-name">Edu<span>Campus</span></span>
+          <span class="auth-brand-sub">IIT Sfax &bull; Portail Universitaire</span>
+        </div>
+      </div>
+
+      <div class="auth-brand-message">
+        <h1>Rejoignez<br>votre campus numérique.</h1>
+        <p>Créez votre compte pour accéder aux cours, aux réservations de salles, aux examens en ligne et à vos documents officiels.</p>
+      </div>
+
+      <div class="auth-brand-features">
+        <div><i class="fa-solid fa-user-graduate"></i> Espace étudiant personnalisé</div>
+        <div><i class="fa-solid fa-chalkboard-user"></i> Espace enseignant</div>
+        <div><i class="fa-solid fa-shield-halved"></i> Accès sécurisé par JWT</div>
+      </div>
+
+      <div class="auth-brand-footer">Inscription automatiquement suivie d'une connexion</div>
+    </div>
+
+    <div class="auth-form-panel">
+      <form class="auth-card ui-card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <div class="auth-card-header">
+          <span class="auth-kicker">Créer un compte</span>
+          <h2>Inscription</h2>
+          <p>Renseignez vos identifiants pour accéder à EduCampus.</p>
+        </div>
+
+        <div class="auth-error" *ngIf="errorMessage">
+          <i class="fa-solid fa-circle-exclamation"></i>
+          <span>{{ errorMessage }}</span>
+        </div>
+
+        <div class="auth-field">
+          <label class="form-label" for="register-username">Nom d'utilisateur</label>
+          <div class="auth-input-wrap">
+            <i class="fa-solid fa-user"></i>
+            <input id="register-username" type="text" class="form-control"
+              formControlName="username" placeholder="Votre identifiant" autocomplete="username">
+          </div>
+          <small class="auth-field-error"
+            *ngIf="form.get('username')?.touched && form.get('username')?.invalid">
+            L'identifiant doit contenir au moins 3 caractères.
+          </small>
+        </div>
+
+        <div class="auth-field">
+          <label class="form-label" for="register-password">Mot de passe</label>
+          <div class="auth-input-wrap">
+            <i class="fa-solid fa-lock"></i>
+            <input id="register-password" [type]="showPassword ? 'text' : 'password'"
+              class="form-control" formControlName="password"
+              placeholder="6 caractères minimum" autocomplete="new-password">
+            <button type="button" class="auth-eye" (click)="showPassword = !showPassword"
+              [attr.aria-label]="showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'">
+              <i class="fa-solid" [class.fa-eye]="!showPassword" [class.fa-eye-slash]="showPassword"></i>
+            </button>
+          </div>
+          <small class="auth-field-error"
+            *ngIf="form.get('password')?.touched && form.get('password')?.invalid">
+            Le mot de passe doit contenir au moins 6 caractères.
+          </small>
+        </div>
+
+        <div class="auth-field">
+          <label class="form-label" for="register-confirm">Confirmer le mot de passe</label>
+          <div class="auth-input-wrap">
+            <i class="fa-solid fa-lock"></i>
+            <input id="register-confirm" [type]="showPassword ? 'text' : 'password'"
+              class="form-control" formControlName="confirmPassword"
+              placeholder="Répétez le mot de passe" autocomplete="new-password">
+          </div>
+          <small class="auth-field-error" *ngIf="form.touched && form.hasError('passwordMismatch')">
+            Les mots de passe ne correspondent pas.
+          </small>
+        </div>
+
+        <div class="auth-field">
+          <label class="form-label" for="register-role">Profil</label>
+          <!-- L'auto-inscription est volontairement limitée aux étudiants :
+               le backend ignore tout rôle envoyé par le client (anti élévation de privilèges). -->
+          <select id="register-role" class="form-control" formControlName="role">
+            <option value="STUDENT">Étudiant (seul profil accessible à l'inscription)</option>
+          </select>
+          <small class="auth-field-hint">Les comptes enseignant/administrateur sont fournis par l'administration.</small>
+        </div>
+
+        <button type="submit" class="btn btn-primary auth-submit" [disabled]="loading">
+          <i class="fa-solid" [class.fa-spinner]="loading" [class.fa-spin]="loading"
+            [class.fa-user-plus]="!loading"></i>
+          <span>{{ loading ? 'Inscription en cours...' : 'Créer mon compte' }}</span>
+        </button>
+
+        <div class="auth-switch">
+          Déjà inscrit ? <a routerLink="/login">Se connecter</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
