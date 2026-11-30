@@ -1,6 +1,7 @@
 package com.educampus.academic.repository;
 
 import com.educampus.academic.entity.Student;
+import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -17,6 +18,11 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
     boolean existsByEmailAndIdNot(String email, Long id);
 
     boolean existsByStudentNumberAndIdNot(String studentNumber, Long id);
+
+    /** Rattachement d'un compte JWT à un dossier étudiant. */
+    Optional<Student> findByStudentNumber(String studentNumber);
+
+    Optional<Student> findByEmailIgnoreCase(String email);
 
     /** Recherche texte (paramètre q) : q doit être non null, passer "" pour tout lister. */
     @Query("SELECT s FROM Student s WHERE "

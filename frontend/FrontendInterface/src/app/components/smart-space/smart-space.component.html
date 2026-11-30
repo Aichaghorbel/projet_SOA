@@ -8,31 +8,39 @@
   <!-- Page Header -->
   <div class="page-title-row">
     <div class="page-title-block">
-      <h1>Espaces, Salles & Examens en Ligne</h1>
-      <p class="page-subtitle">Gérer les réservations de salles, vérifier les disponibilités et corriger automatiquement les examens.</p>
+      <h1>{{ isStudent ? 'Évaluations & Examens en Ligne' : 'Espaces, Salles & Examens en Ligne' }}</h1>
+      <p class="page-subtitle">{{ isStudent ? 'Participer aux sessions d\'examens ouvertes par vos enseignants et consulter vos résultats.' : 'Gérer les réservations de salles, vérifier les disponibilités et corriger automatiquement les examens.' }}</p>
     </div>
 
     <div class="page-actions">
-      <button class="btn btn-accent" (click)="startExamSession()">
+      <button class="btn btn-accent" *ngIf="isStudent" (click)="startExamSession()">
         <i class="fa-solid fa-play"></i>
-        <span>Passer l'Examen en Ligne</span>
+        <span>Passer l'Épreuve qui m'est ouverte</span>
+      </button>
+      <button class="btn btn-accent" *ngIf="canPrepareExams" (click)="activeTab = 'prepare'">
+        <i class="fa-solid fa-pen-to-square"></i>
+        <span>Préparer un Examen</span>
       </button>
     </div>
   </div>
 
   <!-- Subnav Tabs -->
   <div class="subnav-tabs">
-    <button class="subnav-tab-btn" [class.active]="activeTab === 'rooms'" (click)="activeTab = 'rooms'">
+    <button class="subnav-tab-btn" *ngIf="!isStudent" [class.active]="activeTab === 'rooms'" (click)="activeTab = 'rooms'">
       <i class="fa-solid fa-door-open"></i>
       <span>Salles & Disponibilités</span>
       <span class="subnav-tab-badge">{{ rooms.length }}</span>
     </button>
     <button class="subnav-tab-btn" [class.active]="activeTab === 'exams'" (click)="activeTab = 'exams'">
       <i class="fa-solid fa-calendar-check"></i>
-      <span>Sessions d'Examens</span>
+      <span>{{ isStudent ? 'Mes Examens & Sessions' : 'Examens & Sessions' }}</span>
       <span class="subnav-tab-badge">{{ exams.length }}</span>
     </button>
-    <button class="subnav-tab-btn" [class.active]="activeTab === 'live-exam'" (click)="startExamSession()">
+    <button class="subnav-tab-btn" *ngIf="canPrepareExams" [class.active]="activeTab === 'prepare'" (click)="activeTab = 'prepare'">
+      <i class="fa-solid fa-pen-to-square"></i>
+      <span>Préparer un Examen</span>
+    </button>
+    <button class="subnav-tab-btn" *ngIf="isStudent" [class.active]="activeTab === 'live-exam'" (click)="startExamSession()">
       <i class="fa-solid fa-laptop-code"></i>
       <span>Épreuve Interactive</span>
     </button>
@@ -43,8 +51,8 @@
     </button>
   </div>
 
-  <!-- ==================== TAB 1: SALLES & DISPONIBILITÉS ==================== -->
-  <div *ngIf="activeTab === 'rooms'">
+  <!-- ==================== TAB 1: SALLES & DISPONIBILITÉS (Enseignants & Admin uniquement) ==================== -->
+  <div *ngIf="activeTab === 'rooms' && !isStudent">
     <!-- Filter Bar -->
     <div class="filter-bar ui-card mb-4">
       <div class="flex-wrap-gap">
@@ -54,6 +62,7 @@
           <option value="Labo Informatique">Laboratoires Informatiques</option>
           <option value="Salle de Cours">Salles de Cours</option>
           <option value="Salle de Conférence">Salles de Conférence</option>
+          <option value="Non renseigné">Type non renseigné par SmartSpace</option>
         </select>
 
         <select [(ngModel)]="selectedEquipment" class="form-control select-width">
@@ -71,8 +80,21 @@
       </div>
     </div>
 
+    <div class="ui-card ui-card-body text-center" *ngIf="loadingRooms">
+      <i class="fa-solid fa-spinner fa-spin text-navy"></i>
+      <p class="text-muted mt-1">Chargement des salles depuis Smart Space...</p>
+    </div>
+
+    <div class="ui-card ui-card-body" *ngIf="roomsError && !loadingRooms">
+      <i class="fa-solid fa-circle-exclamation text-danger"></i>
+      <span>{{ roomsError }}</span>
+      <button type="button" class="btn btn-primary btn-sm ml-2" (click)="loadRooms()">
+        <i class="fa-solid fa-rotate-right"></i> Réessayer
+      </button>
+    </div>
+
     <!-- Rooms Cards Grid -->
-    <div class="rooms-grid">
+    <div class="rooms-grid" *ngIf="!loadingRooms && !roomsError">
       <div class="ui-card room-card" *ngFor="let rm of filteredRooms">
         <div class="room-top">
           <span class="room-code-tag">{{ rm.code }}</span>
@@ -100,7 +122,7 @@
           <span>{{ rm.currentBooking }}</span>
         </div>
 
-        <div class="room-footer mt-4">
+        <div class="room-footer mt-4" *ngIf="!isStudent">
           <button 
             class="btn w-full" 
             [class.btn-primary]="rm.status === 'DISPONIBLE'"
@@ -111,7 +133,16 @@
             <span>{{ rm.status === 'DISPONIBLE' ? 'Réserver cette salle' : 'Salle Déjà Réservée' }}</span>
           </button>
         </div>
+        <div class="room-footer mt-4" *ngIf="isStudent">
+          <div class="text-center text-muted" style="font-size: 0.85rem; padding: 6px 0;">
+            <i class="fa-solid fa-eye"></i> Consultation de disponibilité uniquement
+          </div>
+        </div>
       </div>
+    </div>
+
+    <div class="ui-card ui-card-body text-center text-muted" *ngIf="filteredRooms.length === 0 && !loadingRooms && !roomsError">
+      Aucune salle disponible pour ces filtres.
     </div>
 
     <!-- Confirmed Bookings Table -->
@@ -122,7 +153,15 @@
           <span>Planning des Réservations Confirmées</span>
         </div>
       </div>
-      <table class="clean-table">
+      <div class="ui-card-body text-center text-muted" *ngIf="loadingReservations">
+        <i class="fa-solid fa-spinner fa-spin text-navy"></i> Chargement des réservations...
+      </div>
+      <div class="ui-card-body" *ngIf="reservationsError">
+        <i class="fa-solid fa-circle-exclamation text-danger"></i>
+        <span>{{ reservationsError }}</span>
+        <button type="button" class="btn btn-secondary btn-sm ml-2" (click)="loadReservations()">Réessayer</button>
+      </div>
+      <table class="clean-table" *ngIf="!loadingReservations && !reservationsError">
         <thead>
           <tr>
             <th>Salle</th>
@@ -148,36 +187,318 @@
               <span class="status-chip success">Confirmé</span>
             </td>
           </tr>
+          <tr *ngIf="reservations.length === 0">
+            <td colspan="5" class="text-center text-muted">Aucune réservation confirmée.</td>
+          </tr>
         </tbody>
       </table>
     </div>
   </div>
 
-  <!-- ==================== TAB 2: EXAMENS EN LIGNE ==================== -->
+  <!-- ==================== TAB 2: EXAMENS EN LIGNE (données REST réelles) ==================== -->
   <div *ngIf="activeTab === 'exams'">
+    <div class="ui-card ui-card-body text-center text-muted" *ngIf="exams.length === 0">
+      <i class="fa-solid fa-calendar-xmark" style="font-size:2rem;"></i>
+      <p class="mt-1">Aucun examen publié. Un enseignant peut en créer un via « Préparer un Examen ».</p>
+    </div>
+
     <div class="cards-grid-3">
-      <div class="ui-card exam-card" *ngFor="let ex of exams">
+      <div class="ui-card exam-card" *ngFor="let ex of exams"
+           [class.exam-selected]="selectedExamId === asNumber(ex.id)">
         <div class="exam-top">
           <span class="course-code-badge">{{ ex.code }}</span>
-          <span class="status-chip" [class.info]="ex.status === 'A_VENIR'" [class.neutral]="ex.status === 'TERMINE'">
-            {{ ex.status === 'A_VENIR' ? 'À Venir' : 'Terminé' }}
-          </span>
+          <span class="status-chip success">Publié</span>
         </div>
 
         <h3 class="exam-title">{{ ex.title }}</h3>
         <div class="exam-course-lbl"><i class="fa-solid fa-graduation-cap"></i> Module : {{ ex.courseCode }}</div>
 
         <div class="exam-info-list">
-          <div><i class="fa-regular fa-calendar"></i> {{ ex.date }} à {{ ex.startTime }}</div>
+          <div><i class="fa-regular fa-calendar"></i> {{ ex.date }}</div>
           <div><i class="fa-regular fa-clock"></i> Durée : {{ ex.durationMinutes }} min</div>
           <div><i class="fa-solid fa-door-open"></i> {{ ex.room }}</div>
-          <div><i class="fa-solid fa-user-tie"></i> Responsable : {{ ex.supervisor }}</div>
+          <div><i class="fa-solid fa-star"></i> Barème : {{ ex.maxScore || 20 }} pts</div>
         </div>
 
-        <button class="btn btn-primary w-full mt-4" (click)="startExamSession()">
-          <i class="fa-solid fa-play"></i>
-          <span>Démarrer l'Épreuve</span>
+        <button class="btn btn-secondary w-full mt-3" (click)="selectExam(asNumber(ex.id))">
+          <i class="fa-solid fa-list-check"></i> Choisir cet examen
         </button>
+        <button class="btn btn-primary w-full mt-2" *ngIf="isStudent"
+                [disabled]="!openSessionForExam(asNumber(ex.id))"
+                [title]="openSessionForExam(asNumber(ex.id)) ? 'Session ouverte par l\'enseignant' : 'En attente d\'ouverture par l\'enseignant'"
+                (click)="selectExam(asNumber(ex.id)); startExamSession()">
+          <i class="fa-solid fa-play"></i> Démarrer l'Épreuve
+        </button>
+        <div class="text-muted mt-2" *ngIf="isStudent && !openSessionForExam(asNumber(ex.id))">
+          <small>Aucune session ouverte pour vous sur cet examen.</small>
+        </div>
+        <button class="btn btn-primary w-full mt-2" *ngIf="canPrepareExams"
+                (click)="questionForm.examId = asNumber(ex.id); sessionForm.examId = asNumber(ex.id); loadQuestions(asNumber(ex.id)); activeTab = 'prepare'">
+          <i class="fa-solid fa-pen-to-square"></i> Préparer cet examen
+        </button>
+        <button class="btn btn-outline-danger btn-sm w-full mt-2" *ngIf="canPrepareExams"
+                [disabled]="deletingExamId === asNumber(ex.id)" (click)="deleteAcademicExam(ex.id)">
+          <i class="fa-solid fa-trash"></i> Supprimer la définition
+        </button>
+      </div>
+    </div>
+
+    <div class="ui-card ui-card-body mt-4">
+      <div class="section-heading-row">
+        <h3 class="ui-card-title"><i class="fa-solid fa-clock-rotate-left"></i> Sessions SmartSpace</h3>
+        <span class="text-muted">{{ sessions.length }} session(s)</span>
+      </div>
+
+      <div class="state-box" *ngIf="sessionsLoading">
+        <i class="fa-solid fa-circle-notch fa-spin"></i> Chargement des sessions…
+      </div>
+      <div class="state-box state-error" *ngIf="sessionsError && !sessionsLoading">
+        <i class="fa-solid fa-triangle-exclamation"></i> {{ sessionsError }}
+        <button class="btn btn-secondary btn-sm ml-2" (click)="loadSessions()">Réessayer</button>
+      </div>
+      <div class="state-box" *ngIf="!sessionsLoading && !sessionsError && sessions.length === 0">
+        <i class="fa-solid fa-inbox"></i>
+        Aucune session pour le moment. L'enseignant peut en préparer une dans l'onglet « Préparer ».
+      </div>
+
+      <div class="session-list" *ngIf="!sessionsLoading && !sessionsError && sessions.length > 0">
+        <div class="session-card" *ngFor="let session of sessions"
+             [class.session-card-open]="isOpenSession(session)">
+          <div class="session-card-head">
+            <div class="session-icon"><i class="fa-solid fa-file-pen"></i></div>
+            <div class="session-main">
+              <div class="session-title">{{ sessionExamTitle(session) }}</div>
+              <div class="session-sub">
+                <i class="fa-solid fa-hashtag"></i> Session #{{ session.id }}
+                · <i class="fa-solid fa-user-graduate"></i> {{ sessionStudentLabel(session) }}
+              </div>
+            </div>
+            <span class="status-chip" [class.warning]="session.status === 'NOT_STARTED'"
+                  [class.success]="isOpenSession(session) || session.status === 'COMPLETED'"
+                  [class.danger]="session.status === 'IN_PROGRESS' && !isOpenSession(session)">
+              {{ sessionStatusLabel(session) }}
+            </span>
+          </div>
+          <div class="session-meta">
+            <div><span>Durée</span><strong>{{ session.durationMin || '—' }} min</strong></div>
+            <div><span>Échéance</span><strong>{{ formatDeadline(session.endsAt) }}</strong></div>
+            <div><span>Barème</span><strong>{{ session.maxScore || '—' }} pts</strong></div>
+          </div>
+          <div class="session-actions">
+            <button class="btn btn-accent btn-sm" *ngIf="canPrepareExams && session.status === 'NOT_STARTED'"
+                    [disabled]="openingSessionId === asNumber(session.id)" (click)="openSession(session)">
+              <i class="fa-solid" [class.fa-play]="openingSessionId !== asNumber(session.id)"
+                 [class.fa-spinner]="openingSessionId === asNumber(session.id)"
+                 [class.fa-spin]="openingSessionId === asNumber(session.id)"></i>
+              {{ openingSessionId === asNumber(session.id) ? 'Ouverture…' : 'Ouvrir et notifier' }}
+            </button>
+            <button class="btn btn-primary btn-sm" *ngIf="isStudent && isOpenSession(session)"
+                    (click)="selectSession(asNumber(session.id)); activeTab = 'live-exam'">
+              <i class="fa-solid fa-laptop-code"></i> Passer l'épreuve
+            </button>
+            <span class="session-hint" *ngIf="isStudent && !isOpenSession(session)">
+              En attente d'ouverture par l'enseignant
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TAB: PRÉPARATION (enseignant / admin) ==================== -->
+  <div *ngIf="activeTab === 'prepare' && canPrepareExams">
+    <div class="cards-grid-2">
+      <div class="ui-card ui-card-body">
+        <h3 class="ui-card-title"><i class="fa-solid fa-book text-navy"></i> 1. Définition (REST → Academic)</h3>
+        <div class="form-group">
+          <label class="form-label">Cours</label>
+          <select class="form-control" [(ngModel)]="examForm.courseId">
+            <option *ngFor="let c of courses" [ngValue]="asNumber(c.id)">{{ c.code }} — {{ c.title }}</option>
+          </select>
+        </div>
+        <div class="form-group mt-3">
+          <label class="form-label">Titre</label>
+          <input class="form-control" [(ngModel)]="examForm.title" placeholder="Examen final SOA">
+        </div>
+        <div class="form-grid-2 mt-3">
+          <div class="form-group">
+            <label class="form-label">Date</label>
+            <input type="date" class="form-control" [(ngModel)]="examForm.examDate">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Durée (min)</label>
+            <input type="number" class="form-control" [(ngModel)]="examForm.durationMin">
+          </div>
+        </div>
+        <div class="form-grid-2 mt-3">
+          <div class="form-group">
+            <label class="form-label">Salle (optionnel)</label>
+            <select class="form-control" [(ngModel)]="examForm.roomId">
+              <option [ngValue]="null">—</option>
+              <option *ngFor="let r of rooms" [ngValue]="roomNumber(r.id)">{{ r.name }}</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Barème</label>
+            <input type="number" class="form-control" [(ngModel)]="examForm.maxGrade">
+          </div>
+        </div>
+        <button class="btn btn-primary w-full mt-3" [disabled]="savingExam" (click)="saveAcademicExam()">
+          <i class="fa-solid" [class.fa-spinner]="savingExam" [class.fa-spin]="savingExam"
+             [class.fa-floppy-disk]="!savingExam"></i>
+          {{ savingExam ? 'Enregistrement…' : "Enregistrer l'examen (REST)" }}
+        </button>
+      </div>
+
+      <div class="ui-card ui-card-body">
+        <div class="section-heading-row">
+          <h3 class="ui-card-title"><i class="fa-solid fa-list-ol text-navy"></i> 2. Questions & réponses (gRPC → SmartSpace)</h3>
+          <span class="text-muted">{{ questions.length }} question(s)</span>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label class="form-label">Examen</label>
+            <select class="form-control" [(ngModel)]="questionForm.examId">
+              <option [ngValue]="null">—</option>
+              <option *ngFor="let ex of exams" [ngValue]="asNumber(ex.id)">{{ ex.title }}</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">N°</label>
+            <input type="number" class="form-control" [(ngModel)]="questionForm.questionNumber">
+          </div>
+        </div>
+        <div class="form-group mt-3">
+          <label class="form-label">Énoncé</label>
+          <textarea class="form-control" rows="2" [(ngModel)]="questionForm.text"></textarea>
+        </div>
+        <div class="form-grid-2 mt-3">
+          <div class="form-group">
+            <label class="form-label">Type</label>
+            <select class="form-control" [(ngModel)]="questionForm.type">
+              <option value="MCQ">QCM</option>
+              <option value="SHORT_ANSWER">Réponse courte</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Points</label>
+            <input type="number" class="form-control" [(ngModel)]="questionForm.maxPoints">
+          </div>
+        </div>
+
+        <div *ngIf="questionForm.type === 'MCQ'">
+          <div class="form-grid-2 mt-3">
+            <div class="form-group"><label class="form-label">A</label><input class="form-control" [(ngModel)]="questionForm.optionA"></div>
+            <div class="form-group"><label class="form-label">B</label><input class="form-control" [(ngModel)]="questionForm.optionB"></div>
+          </div>
+          <div class="form-grid-2 mt-2">
+            <div class="form-group"><label class="form-label">C</label><input class="form-control" [(ngModel)]="questionForm.optionC"></div>
+            <div class="form-group"><label class="form-label">D</label><input class="form-control" [(ngModel)]="questionForm.optionD"></div>
+          </div>
+          <div class="form-group mt-2">
+            <label class="form-label">Bonne réponse</label>
+            <select class="form-control" [(ngModel)]="questionForm.correctLetter">
+              <option *ngFor="let l of ['A','B','C','D']" [value]="l">{{ l }}</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group mt-3" *ngIf="questionForm.type === 'SHORT_ANSWER'">
+          <label class="form-label">Réponse de référence</label>
+          <input class="form-control" [(ngModel)]="questionForm.referenceAnswer">
+        </div>
+
+        <div class="state-box" *ngIf="loadingQuestions">
+          <i class="fa-solid fa-circle-notch fa-spin"></i> Chargement des questions…
+        </div>
+        <div class="state-box state-error" *ngIf="questionsError && !loadingQuestions">
+          <i class="fa-solid fa-circle-info"></i> {{ questionsError }}
+        </div>
+        <button class="btn btn-accent w-full mt-3" [disabled]="savingQuestion" (click)="saveQuestion()">
+          <i class="fa-solid" [class.fa-spinner]="savingQuestion" [class.fa-spin]="savingQuestion"
+             [class.fa-plus]="!savingQuestion"></i>
+          {{ savingQuestion ? 'Enregistrement…' : 'Ajouter la question (gRPC)' }}
+        </button>
+      </div>
+    </div>
+
+    <div class="ui-card ui-card-body mt-4">
+      <h3 class="ui-card-title"><i class="fa-solid fa-user-clock"></i> 3. Ouvrir une session à un étudiant</h3>
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label class="form-label">Examen</label>
+          <select class="form-control" [(ngModel)]="sessionForm.examId">
+            <option [ngValue]="null">—</option>
+            <option *ngFor="let ex of exams" [ngValue]="asNumber(ex.id)">{{ ex.title }}</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Étudiant</label>
+          <select class="form-control" [(ngModel)]="sessionForm.studentId">
+            <option [ngValue]="null">—</option>
+            <option *ngFor="let st of students" [ngValue]="asNumber(st.id)">
+              {{ st.firstName }} {{ st.lastName }} — {{ st.studentNumber }}
+            </option>
+          </select>
+        </div>
+      </div>
+      <div class="form-grid-2 mt-3">
+        <div class="form-group">
+          <label class="form-label">Durée autorisée (min)</label>
+          <input type="number" class="form-control" [(ngModel)]="sessionForm.durationMin">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Barème (points)</label>
+          <input type="number" class="form-control" [(ngModel)]="sessionForm.maxScore">
+        </div>
+      </div>
+      <div class="form-group mt-3">
+        <label class="form-label">Salle (optionnel)</label>
+        <select class="form-control" [(ngModel)]="sessionForm.roomId">
+          <option [ngValue]="null">—</option>
+          <option *ngFor="let r of rooms" [ngValue]="roomNumber(r.id)">{{ r.name }}</option>
+        </select>
+      </div>
+      <button class="btn btn-primary mt-3" [disabled]="savingSession" (click)="saveSession()">
+        <i class="fa-solid" [class.fa-spinner]="savingSession" [class.fa-spin]="savingSession"
+           [class.fa-door-open]="!savingSession"></i>
+        {{ savingSession ? 'Création…' : 'Créer la session (NOT_STARTED)' }}
+      </button>
+
+      <div class="mt-4">
+        <div class="section-heading-row">
+          <h4 class="section-subheading"><i class="fa-solid fa-list-check"></i> Sessions à ouvrir</h4>
+          <span class="text-muted">{{ sessionsToOpen.length }} en attente</span>
+        </div>
+        <div class="state-box" *ngIf="sessionsLoading">
+          <i class="fa-solid fa-circle-notch fa-spin"></i> Chargement des sessions…
+        </div>
+        <div class="state-box state-error" *ngIf="sessionsError && !sessionsLoading">{{ sessionsError }}</div>
+        <div class="state-box" *ngIf="!sessionsLoading && !sessionsError && sessionsToOpen.length === 0">
+          Aucune session en attente. Créez-en une avec le formulaire ci-dessus.
+        </div>
+        <div class="session-list compact" *ngIf="!sessionsLoading && !sessionsError">
+          <div class="session-card" *ngFor="let session of sessionsToOpen">
+            <div class="session-card-head">
+              <div class="session-icon"><i class="fa-solid fa-hourglass-half"></i></div>
+              <div class="session-main">
+                <div class="session-title">{{ sessionExamTitle(session) }}</div>
+                <div class="session-sub">
+                  Session #{{ session.id }} · {{ sessionStudentLabel(session) }}
+                </div>
+              </div>
+              <span class="status-chip warning">{{ sessionStatusLabel(session) }}</span>
+            </div>
+            <div class="session-actions">
+              <button class="btn btn-accent btn-sm"
+                      [disabled]="openingSessionId === asNumber(session.id)" (click)="openSession(session)">
+                <i class="fa-solid" [class.fa-play]="openingSessionId !== asNumber(session.id)"
+                   [class.fa-spinner]="openingSessionId === asNumber(session.id)"
+                   [class.fa-spin]="openingSessionId === asNumber(session.id)"></i>
+                {{ openingSessionId === asNumber(session.id) ? 'Ouverture…' : "Ouvrir et notifier l'étudiant" }}
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -188,11 +509,17 @@
       <div class="exam-session-top">
         <div>
           <span class="status-chip warning mb-1">Évaluation en Cours</span>
-          <h2>Épreuve : Conception & Ingénierie Logicielle</h2>
-          <p class="text-muted">Candidat : Youssef Ben Amor (IIT-2024-0012)</p>
+          <h2>Épreuve : {{ selectedExam?.title || 'Examen' }}</h2>
+          <p class="text-muted">
+            Candidat : {{ myStudentNumber || username }}
+            <span *ngIf="selectedSessionId"> · Session #{{ selectedSessionId }}</span>
+          </p>
+          <p class="text-muted" *ngIf="examDeadline">
+            <small>Échéance serveur : {{ formatDeadline(examDeadline) }}</small>
+          </p>
         </div>
 
-        <div class="exam-timer-chip">
+        <div class="exam-timer-chip" [class.danger]="examExpired">
           <i class="fa-regular fa-clock text-gold"></i>
           <span class="timer-digits">
             {{ examTimerMinutes < 10 ? '0' + examTimerMinutes : examTimerMinutes }}:{{ examTimerSeconds < 10 ? '0' + examTimerSeconds : examTimerSeconds }}
@@ -200,8 +527,29 @@
         </div>
       </div>
 
+      <div class="ui-card-body" *ngIf="examExpired">
+        <i class="fa-solid fa-circle-exclamation text-danger"></i>
+        <span>Le délai serveur est écoulé. La soumission sera refusée ; une tentative automatique a été effectuée.</span>
+      </div>
+      <div class="ui-card-body" *ngIf="liveProgressMessage">
+        <i class="fa-solid fa-spinner fa-spin text-navy"></i>
+        <span>{{ liveProgressMessage }}</span>
+      </div>
+
+      <div class="ui-card-body text-center text-muted" *ngIf="loadingQuestions">
+        <i class="fa-solid fa-spinner fa-spin text-navy"></i> Chargement des questions...
+      </div>
+      <div class="ui-card-body" *ngIf="questionsError">
+        <i class="fa-solid fa-circle-exclamation text-danger"></i>
+        <span>{{ questionsError }}</span>
+        <button type="button" class="btn btn-primary btn-sm ml-2" (click)="loadQuestions(selectedExamId || asNumber(exams[0].id))">Réessayer</button>
+      </div>
+      <div class="ui-card-body text-center text-muted" *ngIf="!loadingQuestions && !questionsError && questions.length === 0">
+        Aucune question n'a pu être chargée depuis Smart Space.
+      </div>
+
       <!-- Stepper -->
-      <div class="stepper-row mt-4">
+      <div class="stepper-row mt-4" *ngIf="!loadingQuestions && !questionsError && questions.length > 0">
         <div 
           class="step-btn" 
           *ngFor="let q of questions; let idx = index"
@@ -252,6 +600,10 @@
 
   <!-- ==================== TAB 4: RÉSULTATS & CORRECTION ==================== -->
   <div *ngIf="activeTab === 'results'">
+    <div class="ui-card ui-card-body" *ngIf="examSubmitError">
+      <i class="fa-solid fa-circle-exclamation text-danger"></i>
+      <span>{{ examSubmitError }}</span>
+    </div>
     <div class="ui-card p-6" *ngIf="examResult">
       <div class="score-summary-flex">
         <div class="score-circle-clean" [class.success]="examResult.score >= 10" [class.danger]="examResult.score < 10">
@@ -284,7 +636,7 @@
           <div class="rq-header">
             <span class="rq-num">Question {{ qIdx + 1 }} &bull; {{ q.theme }}</span>
             <span class="status-chip" [class.success]="userAnswers[q.id] === q.correctAnswer" [class.danger]="userAnswers[q.id] !== q.correctAnswer">
-              {{ userAnswers[q.id] === q.correctAnswer ? 'Exact (+4 pts)' : 'Incorrect (0 pt)' }}
+              {{ userAnswers[q.id] === q.correctAnswer ? 'Exact (+' + (q.maxPoints || 0) + ' pts)' : 'Incorrect (0 pt)' }}
             </span>
           </div>
 
@@ -338,9 +690,32 @@
           <div>Étage : <strong>{{ selectedRoomForBooking.floor }}</strong></div>
         </div>
 
+        <div class="form-grid-2 mt-3">
+          <div class="form-group">
+            <label class="form-label">Associer au Cours</label>
+            <select [(ngModel)]="bookingForm.courseCode" class="form-control">
+              <option value="">-- Aucun (Autre motif) --</option>
+              <option *ngFor="let c of courses" [value]="c.code">
+                {{ c.code }} - {{ c.title || c.name }}
+              </option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Jour de la séance</label>
+            <select [(ngModel)]="bookingForm.dayOfWeek" class="form-control">
+              <option value="Lundi">Lundi</option>
+              <option value="Mardi">Mardi</option>
+              <option value="Mercredi">Mercredi</option>
+              <option value="Jeudi">Jeudi</option>
+              <option value="Vendredi">Vendredi</option>
+              <option value="Samedi">Samedi</option>
+            </select>
+          </div>
+        </div>
+
         <div class="form-group mt-3">
-          <label class="form-label">Motif de la Réservation</label>
-          <input type="text" [(ngModel)]="bookingForm.purpose" placeholder="Ex: Cours, TP ou Soutenance" class="form-control">
+          <label class="form-label">Motif ou Description</label>
+          <input type="text" [(ngModel)]="bookingForm.purpose" placeholder="Ex: Cours Magistral, TP ou Soutenance" class="form-control">
         </div>
 
         <div class="form-grid-2 mt-3">
@@ -376,7 +751,7 @@
       </div>
       <div class="modal-footer">
         <button class="btn btn-secondary" (click)="closeBooking()">Annuler</button>
-        <button class="btn btn-primary" (click)="confirmBooking()">
+        <button class="btn btn-primary" [disabled]="booking" (click)="confirmBooking()">
           <i class="fa-solid fa-check"></i> Confirmer la Réservation
         </button>
       </div>

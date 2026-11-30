@@ -17,18 +17,100 @@ spring:
       # passer à validate (JPA_DDL_AUTO=validate) une fois les tables créées
       ddl-auto: ${JPA_DDL_AUTO:none}
     show-sql: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all
+      properties:
+        enable.idempotence: true
+        spring.json.add.type.headers: false
+    consumer:
+      group-id: academic-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "*"
+        spring.json.use.type.headers: false
+        spring.json.value.default.type: com.educampus.academic.kafka.ExamGradedEvent
+
+academic:
+  kafka:
+    consumer:
+      enabled: ${ACADEMIC_KAFKA_CONSUMER_ENABLED:true}
 
 management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,metrics
   endpoint:
     health:
       show-details: always
+  tracing:
+    sampling:
+      probability: 1.0
+  # Spring Boot 3.3 native OTLP exporter configuration.
+  otlp:
+    tracing:
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318/v1/traces}
+      protocol: ${OTEL_EXPORTER_OTLP_PROTOCOL:http/protobuf}
 
 springdoc:
   api-docs:
     path: /v3/api-docs
   swagger-ui:
     path: /swagger-ui.html
+
+otel:
+  exporter:
+    otlp:
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318/v1/traces}
+      protocol: http/protobuf
+  resource:
+    attributes:
+      service.name: ${spring.application.name}
+
+university-admin:
+  url: ${UNIVERSITY_ADMIN_URL:http://localhost:8083/ws}
+  connect-timeout-ms: 2000
+  read-timeout-ms: 5000
+
+# Appel inter-services réel Academic -> Smart Space (gRPC)
+smartspace:
+  grpc:
+    host: ${SMARTSPACE_GRPC_HOST:localhost}
+    port: ${SMARTSPACE_GRPC_PORT:9090}
+    deadline-ms: ${SMARTSPACE_GRPC_DEADLINE_MS:5000}
+
+# Résilience sur l'appel SOAP Academic -> University Administration :
+# Retry avec backoff exponentiel, Circuit Breaker et fallback contrôlé (HTTP 503).
+resilience4j:
+  retry:
+    instances:
+      universityAdmin:
+        max-attempts: 3
+        wait-duration: 300ms
+        enable-exponential-backoff: true
+        exponential-backoff-multiplier: 2
+        retry-exceptions:
+          - com.educampus.academic.exception.UniversityAdministrationUnavailableException
+  circuitbreaker:
+    instances:
+      universityAdmin:
+        sliding-window-size: 10
+        minimum-number-of-calls: 3
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 2
+        automatic-transition-from-open-to-half-open-enabled: true
+        record-exceptions:
+          - com.educampus.academic.exception.UniversityAdministrationUnavailableException
+        ignore-exceptions:
+          - com.educampus.academic.exception.UniversityAdministrationRejectedException
+  timelimiter:
+    instances:
+      universityAdmin:
+        timeout-duration: 6s

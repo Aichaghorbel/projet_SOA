@@ -14,13 +14,19 @@ public class CertificationRecord {
     private OffsetDateTime updatedAt;
 
     public CertificationRecord(String requestId, String studentId, CertificationType type, String comment) {
+        this(requestId, studentId, type, comment, CertificationStatus.SUBMITTED,
+                OffsetDateTime.now(), OffsetDateTime.now());
+    }
+
+    public CertificationRecord(String requestId, String studentId, CertificationType type, String comment,
+                               CertificationStatus status, OffsetDateTime submittedAt, OffsetDateTime updatedAt) {
         this.requestId = requestId;
         this.studentId = studentId;
         this.type = type;
         this.comment = comment;
-        this.status = CertificationStatus.SUBMITTED;
-        this.submittedAt = OffsetDateTime.now();
-        this.updatedAt = this.submittedAt;
+        this.status = status;
+        this.submittedAt = submittedAt;
+        this.updatedAt = updatedAt;
     }
 
     public String getRequestId() { return requestId; }

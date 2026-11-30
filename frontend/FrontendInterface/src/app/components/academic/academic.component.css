@@ -1,3 +1,28 @@
+/* Helpers for loading / error / empty states */
+.text-center {
+  text-align: center;
+}
+
+.text-muted {
+  color: var(--text-muted);
+}
+
+.text-danger {
+  color: var(--danger-text);
+}
+
+.text-navy {
+  color: var(--iit-navy);
+}
+
+.mt-1 {
+  margin-top: 0.25rem;
+}
+
+.ml-2 {
+  margin-left: 0.5rem;
+}
+
 .filter-bar {
   padding: 1rem 1.25rem;
   display: flex;
@@ -93,6 +118,35 @@
   padding: 1.25rem;
   display: flex;
   flex-direction: column;
+}
+
+.course-identity {
+  margin-top: 0.85rem;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.course-admin-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.8rem;
+}
+
+.course-admin-btn-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.course-admin-btn-row .btn {
+  flex: 1;
+}
+
+.btn-outline-danger {
+  background: #fff;
+  color: var(--danger-text);
+  border: 1px solid var(--danger-border);
 }
 
 .course-top {
@@ -248,8 +302,15 @@
   color: var(--text-secondary);
 }
 
-.type-cours { background: var(--iit-navy-light); color: var(--iit-navy); }
-.type-tp { background: var(--success-bg); color: var(--success-text); }
+.type-cours {
+  background: var(--iit-navy-light);
+  color: var(--iit-navy);
+}
+
+.type-tp {
+  background: var(--success-bg);
+  color: var(--success-text);
+}
 
 .tt-course-title {
   font-size: 0.95rem;
@@ -389,7 +450,7 @@
     align-items: stretch;
   }
 
-  .filter-bar > *,
+  .filter-bar>*,
   .filter-select-box,
   .filter-select-box .form-control,
   .search-input-box,

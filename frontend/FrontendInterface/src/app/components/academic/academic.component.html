@@ -13,16 +13,34 @@
     </div>
 
     <div class="page-actions">
-      <button class="btn btn-primary" (click)="openAddStudent()">
+      <button class="btn btn-primary" (click)="openAddStudent()" *ngIf="canManageStudents">
         <i class="fa-solid fa-user-plus"></i>
         <span>Inscrire un Étudiant</span>
+      </button>
+      <button class="btn btn-accent" (click)="openCourseModal()" *ngIf="canManageCourses">
+        <i class="fa-solid fa-book-medical"></i>
+        <span>Nouveau Cours</span>
       </button>
     </div>
   </div>
 
+  <!-- Loading / error states with retry -->
+  <div class="ui-card ui-card-body text-center" *ngIf="loading">
+    <i class="fa-solid fa-spinner fa-spin text-navy"></i>
+    <p class="text-muted mt-1">Chargement des données académiques...</p>
+  </div>
+
+  <div class="ui-card ui-card-body" *ngIf="error && !loading">
+    <i class="fa-solid fa-circle-exclamation text-danger"></i>
+    <span>{{ error }}</span>
+    <button type="button" class="btn btn-primary btn-sm ml-2" (click)="loadAcademicData()">
+      <i class="fa-solid fa-rotate-right"></i> Réessayer
+    </button>
+  </div>
+
   <!-- Ergonomic Subnav Tabs -->
-  <div class="subnav-tabs">
-    <button class="subnav-tab-btn" [class.active]="activeTab === 'students'" (click)="activeTab = 'students'">
+  <div class="subnav-tabs" *ngIf="!loading">
+    <button class="subnav-tab-btn" *ngIf="!isStudent" [class.active]="activeTab === 'students'" (click)="activeTab = 'students'">
       <i class="fa-solid fa-user-graduate"></i>
       <span>Étudiants</span>
       <span class="subnav-tab-badge">{{ students.length }}</span>
@@ -115,6 +133,9 @@
               </button>
             </td>
           </tr>
+          <tr *ngIf="filteredStudents.length === 0">
+            <td colspan="7" class="text-center text-muted">Aucun étudiant correspondant à la recherche.</td>
+          </tr>
         </tbody>
       </table>
     </div>
@@ -148,14 +169,40 @@
           </div>
         </div>
 
-        <button 
-          class="btn w-full mt-3" 
-          [class.btn-secondary]="c.isEnrolled" 
+        <div class="course-identity" *ngIf="isStudent">
+          <i class="fa-solid fa-id-card"></i>
+          {{ myStudentNumber || 'Chargement du profil étudiant...' }}
+        </div>
+
+        <button
+          *ngIf="isStudent"
+          class="btn w-full mt-3"
+          [class.btn-secondary]="c.isEnrolled"
           [class.btn-primary]="!c.isEnrolled"
+          [disabled]="enrollmentCourseBusyId === asNumber(c.id)"
           (click)="toggleEnroll(c.id)">
           <i class="fa-solid" [class.fa-check]="c.isEnrolled" [class.fa-plus]="!c.isEnrolled"></i>
-          <span>{{ c.isEnrolled ? 'Inscrit (Cliquez pour désinscrire)' : 'S\'inscrire à ce cours' }}</span>
+          <span>
+            {{ c.isEnrolled ? ('Inscrit — ' + enrollmentStatus(c.id) + ' (cliquez pour annuler)') : 'S\'inscrire à ce cours' }}
+          </span>
         </button>
+
+        <div class="course-admin-actions" *ngIf="canManageCourses">
+          <button class="btn btn-primary btn-sm w-full" (click)="openCourseStudents(c)" title="Voir la liste des étudiants inscrits">
+            <i class="fa-solid fa-users"></i> Étudiants inscrits ({{ c.enrolledCount }})
+          </button>
+          <div class="course-admin-btn-row">
+            <button class="btn btn-secondary btn-sm" (click)="openCourseModal(c)">
+              <i class="fa-solid fa-pen"></i> Modifier
+            </button>
+            <button class="btn btn-outline-danger btn-sm" [disabled]="deletingCourseId === asNumber(c.id)" (click)="deleteCourse(c)">
+              <i class="fa-solid fa-trash"></i> Supprimer
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="ui-card ui-card-body text-center text-muted" *ngIf="courses.length === 0">
+        Aucun cours disponible depuis Academic Service.
       </div>
     </div>
   </div>
@@ -198,6 +245,9 @@
           <div><i class="fa-solid fa-users"></i> {{ item.group }}</div>
         </div>
       </div>
+      <div class="ui-card ui-card-body text-center text-muted" *ngIf="filteredTimetable.length === 0">
+        Aucune séance disponible pour ce filtre.
+      </div>
     </div>
   </div>
 
@@ -238,6 +288,9 @@
             </td>
             <td>{{ g.session }}</td>
           </tr>
+          <tr *ngIf="grades.length === 0">
+            <td colspan="8" class="text-center text-muted">Aucun résultat publié pour le moment.</td>
+          </tr>
         </tbody>
       </table>
     </div>
@@ -267,8 +320,8 @@
 
         <div class="form-grid-2 mt-3">
           <div class="form-group">
-            <label class="form-label">Numéro CIN</label>
-            <input type="text" [(ngModel)]="newStudentData.cin" placeholder="Ex: 09876543" class="form-control">
+            <label class="form-label">Numéro étudiant</label>
+            <input type="text" [(ngModel)]="newStudentData.matricule" placeholder="Ex: ETU2026102" class="form-control">
           </div>
           <div class="form-group">
             <label class="form-label">Email Universitaire</label>
@@ -298,7 +351,7 @@
       </div>
       <div class="modal-footer">
         <button class="btn btn-secondary" (click)="closeAddStudent()">Annuler</button>
-        <button class="btn btn-primary" (click)="saveStudent()">
+        <button class="btn btn-primary" [disabled]="savingStudent" (click)="saveStudent()">
           <i class="fa-solid fa-check"></i> Valider l'Inscription
         </button>
       </div>
@@ -346,6 +399,119 @@
       </div>
       <div class="modal-footer">
         <button class="btn btn-secondary" (click)="closeStudentDetail()">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CRÉER / MODIFIER UN COURS (REST Academic Service) -->
+  <div class="modal-overlay" *ngIf="showCourseModal" (click)="closeCourseModal()">
+    <div class="modal-window" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-title">
+          <i class="fa-solid fa-book text-navy"></i>
+          <span>{{ editingCourseId ? 'Modifier le Cours' : 'Nouveau Cours' }}</span>
+        </div>
+        <button class="modal-close-btn" (click)="closeCourseModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label class="form-label">Code (ex. ALG101)</label>
+            <input type="text" [(ngModel)]="newCourseData.code" class="form-control" placeholder="ALG101">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Intitulé</label>
+            <input type="text" [(ngModel)]="newCourseData.title" class="form-control" placeholder="Algèbre linéaire">
+          </div>
+        </div>
+        <div class="form-group mt-3">
+          <label class="form-label">Description</label>
+          <textarea [(ngModel)]="newCourseData.description" class="form-control" rows="2"></textarea>
+        </div>
+        <div class="form-grid-2 mt-3">
+          <div class="form-group">
+            <label class="form-label">Crédits ECTS</label>
+            <input type="number" min="1" max="30" [(ngModel)]="newCourseData.credits" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Semestre</label>
+            <select [(ngModel)]="newCourseData.semester" class="form-control">
+              <option *ngFor="let s of ['S1','S2','S3','S4','S5','S6']" [value]="s">{{ s }}</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-grid-2 mt-3">
+          <div class="form-group">
+            <label class="form-label">Enseignant responsable</label>
+            <input type="text" [(ngModel)]="newCourseData.teacherName" class="form-control" placeholder="Dr. ...">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Capacité</label>
+            <input type="number" min="1" max="500" [(ngModel)]="newCourseData.capacity" class="form-control">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="closeCourseModal()">Annuler</button>
+        <button class="btn btn-primary" [disabled]="savingCourse" (click)="saveCourse()">
+          <i class="fa-solid fa-floppy-disk"></i> Enregistrer
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ÉTUDIANTS INSCRITS À UN COURS (Vue Enseignant / Admin) -->
+  <div class="modal-overlay" *ngIf="selectedCourseForEnrolledStudents" (click)="closeCourseStudents()">
+    <div class="modal-window" style="max-width: 650px;" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-title">
+          <i class="fa-solid fa-users text-navy"></i>
+          <span>Étudiants inscrits : {{ selectedCourseForEnrolledStudents.title || selectedCourseForEnrolledStudents.code }}</span>
+        </div>
+        <button class="modal-close-btn" (click)="closeCourseStudents()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="info-grid mb-3">
+          <div class="info-item">
+            <span class="info-label">Code du cours</span>
+            <span class="info-val font-mono">{{ selectedCourseForEnrolledStudents.code }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Effectif inscrit</span>
+            <span class="info-val text-bold">{{ getEnrolledStudentsForCourse(selectedCourseForEnrolledStudents.id).length }} / {{ selectedCourseForEnrolledStudents.maxCapacity }}</span>
+          </div>
+        </div>
+
+        <div *ngIf="getEnrolledStudentsForCourse(selectedCourseForEnrolledStudents.id).length === 0" class="text-center text-muted py-4">
+          <i class="fa-solid fa-user-slash" style="font-size: 2rem;"></i>
+          <p class="mt-2">Aucun étudiant n'est encore inscrit à ce cours.</p>
+        </div>
+
+        <table class="clean-table" *ngIf="getEnrolledStudentsForCourse(selectedCourseForEnrolledStudents.id).length > 0">
+          <thead>
+            <tr>
+              <th>Matricule</th>
+              <th>Nom & Prénom</th>
+              <th>Filière</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let st of getEnrolledStudentsForCourse(selectedCourseForEnrolledStudents.id)">
+              <td><span class="font-mono">{{ st.matricule }}</span></td>
+              <td><strong>{{ st.firstName }} {{ st.lastName }}</strong></td>
+              <td>{{ st.branch }}</td>
+              <td>
+                <button class="btn btn-secondary btn-sm" (click)="viewStudent(st); closeCourseStudents()">
+                  <i class="fa-solid fa-eye"></i> Dossier
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="closeCourseStudents()">Fermer</button>
       </div>
     </div>
   </div>

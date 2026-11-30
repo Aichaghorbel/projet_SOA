@@ -264,6 +264,66 @@
   line-height: 1.35;
 }
 
+/* Helpers used by loading / error / empty states */
+.text-center { text-align: center; }
+.text-muted { color: var(--text-muted); }
+.text-danger { color: var(--danger-text); }
+.text-navy { color: var(--iit-navy); }
+.mt-1 { margin-top: 0.25rem; }
+.ml-2 { margin-left: 0.5rem; }
+
+/* Kafka Live block */
+.kafka-live-card {
+  border-left: 3px solid var(--iit-gold);
+}
+
+.kafka-live-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  text-align: center;
+  margin-bottom: 0.85rem;
+}
+
+.kafka-live-value {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--iit-navy);
+}
+
+.kafka-live-label {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.kafka-live-sources {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--border);
+}
+
+.kafka-live-sources i {
+  color: var(--iit-gold-dark);
+  margin-right: 0.35rem;
+}
+
+.kafka-live-error {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.75rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: var(--radius-sm);
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  color: var(--danger-text);
+  font-size: 0.76rem;
+}
+
 @media (max-width: 1024px) {
   .kpi-grid { grid-template-columns: 1fr 1fr; }
   .dashboard-main-grid { grid-template-columns: 1fr; }

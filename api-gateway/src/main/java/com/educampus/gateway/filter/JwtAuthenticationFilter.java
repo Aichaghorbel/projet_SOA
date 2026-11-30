@@ -33,6 +33,7 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
 
     private static final String CERTIFICATION_PATH = "/api/v1/certification-requests";
     private static final String ENROLLMENT_PATH = "/api/v1/enrollments";
+    private static final String MY_PROFILE_PATH = "/api/v1/students/me";
 
     private final SecretKey key;
 
@@ -55,6 +56,7 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
                 .headers(h -> {
                     h.remove("X-User");
                     h.remove("X-Roles");
+                    h.remove("X-Student-Number");
                 })
                 .build();
 
@@ -63,14 +65,23 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
         }
 
         String authorization = request.getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
-        if (authorization == null || !authorization.startsWith("Bearer ")) {
+        String token = null;
+        if (authorization != null && authorization.startsWith("Bearer ")) {
+            token = authorization.substring(7).trim();
+        } else {
+            String queryToken = request.getQueryParams().getFirst("token");
+            if (queryToken != null && !queryToken.isBlank()) {
+                token = queryToken.trim();
+            }
+        }
+        if (token == null) {
             return reject(exchange, HttpStatus.UNAUTHORIZED, "Token manquant : en-tête Authorization: Bearer <token> requis");
         }
 
         Claims claims;
         try {
             claims = Jwts.parser().verifyWith(key).build()
-                    .parseSignedClaims(authorization.substring(7).trim())
+                    .parseSignedClaims(token)
                     .getPayload();
         } catch (JwtException | IllegalArgumentException e) {
             return reject(exchange, HttpStatus.UNAUTHORIZED, "Token invalide ou expiré");
@@ -84,9 +95,11 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
             return reject(exchange, HttpStatus.FORBIDDEN, "Accès refusé : rôle insuffisant pour cette opération");
         }
 
+        String studentNumber = claims.get("studentNumber", String.class);
         ServerHttpRequest authenticated = cleaned.mutate()
                 .header("X-User", claims.getSubject())
                 .header("X-Roles", String.join(",", roles))
+                .header("X-Student-Number", studentNumber == null ? "" : studentNumber)
                 .build();
         return chain.filter(exchange.mutate().request(authenticated).build());
     }
@@ -99,17 +112,23 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
     private boolean isPublic(String path) {
         return path.equals("/auth") || path.startsWith("/auth/")
                 || path.equals("/swagger-ui.html") || path.startsWith("/swagger-ui/")
-                || path.startsWith("/v3/api-docs");
+                || path.startsWith("/v3/api-docs")
+                || path.startsWith("/actuator/");
     }
 
     /**
      * Règles d'accès RBAC :
      * - Lecture (GET / HEAD) : accessible à tout utilisateur authentifié.
      * - ADMIN & TEACHER : accès complet en écriture sur tous les endpoints REST.
-     * - STUDENT : peut demander une certification (POST /certification-requests)
-     *   et s'inscrire à un cours (POST /enrollments, qui déclenche l'éligibilité SOAP).
+     * - STUDENT : peut demander une certification (POST /certification-requests),
+     *   s'inscrire à un cours (POST /enrollments), ou soumettre un examen (POST /api/v1/exams/...).
      */
     private boolean isAllowed(HttpMethod method, String path, List<String> roles) {
+        // Le profil étudiant est une donnée personnelle : réservé aux étudiants,
+        // même en lecture (les enseignants/admin utilisent la liste complète).
+        if (path.equals(MY_PROFILE_PATH) && !roles.contains("STUDENT")) {
+            return false;
+        }
         if (HttpMethod.GET.equals(method) || HttpMethod.HEAD.equals(method)) {
             return true; // lecture : tout utilisateur connecté
         }
@@ -117,8 +136,22 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
             return true;
         }
         if (roles.contains("STUDENT")) {
-            return HttpMethod.POST.equals(method) &&
-                    (path.equals(CERTIFICATION_PATH) || path.equals(ENROLLMENT_PATH));
+            // Séparation réelle des responsabilités :
+            //  - l'étudiant peut s'inscrire à un cours (POST /enrollments) ou annuler son inscription (DELETE /enrollments/{id})
+            //  - l'étudiant peut demander une certification
+            //  - l'étudiant peut soumettre un examen ouvert (POST .../submit ou stream-submit)
+            //  - les réservations de salles sont réservées aux enseignants et administrateurs
+            if (HttpMethod.DELETE.equals(method)) {
+                return path.matches("/api/v1/enrollments/\\d+");
+            }
+            if (!HttpMethod.POST.equals(method)) {
+                return false;
+            }
+            boolean examSubmission = path.matches("/api/v1/exams/sessions/\\d+/submit")
+                    || path.matches("/api/v1/exams/sessions/\\d+/stream-submit");
+            return path.equals(CERTIFICATION_PATH)
+                    || path.equals(ENROLLMENT_PATH)
+                    || examSubmission;
         }
         return false;
     }

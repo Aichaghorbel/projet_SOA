@@ -16,6 +16,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -43,6 +44,18 @@ public class StudentController {
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
             @RequestParam(required = false) @Size(max = 100) String q) {
         return service.list(page, size, q);
+    }
+
+    /**
+     * Profil de l'étudiant connecté. Les en-têtes sont injectés par la gateway
+     * depuis le JWT (jamais acceptés tels quels depuis le navigateur).
+     */
+    @GetMapping("/me")
+    @Operation(summary = "Récupérer le dossier étudiant rattaché au JWT courant")
+    public StudentResponse me(
+            @RequestHeader(value = "X-Student-Number", required = false) String studentNumber,
+            @RequestHeader(value = "X-User", required = false) String username) {
+        return service.me(studentNumber, username);
     }
 
     @GetMapping("/{id}")

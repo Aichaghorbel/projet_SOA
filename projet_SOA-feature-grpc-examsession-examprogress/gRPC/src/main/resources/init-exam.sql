@@ -42,11 +42,17 @@ CREATE TABLE IF NOT EXISTS exam_sessions (
     room_id      BIGINT,
     started_at   TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
     submitted_at TIMESTAMP WITH TIME ZONE,
+    duration_min INTEGER,
+    ends_at      TIMESTAMP WITH TIME ZONE,
     status       VARCHAR(20) NOT NULL DEFAULT 'NOT_STARTED',
     max_score    DOUBLE PRECISION NOT NULL DEFAULT 0.0,
     total_score  DOUBLE PRECISION,
     CONSTRAINT chk_exam_status CHECK (status IN ('NOT_STARTED', 'IN_PROGRESS', 'SUBMITTED', 'COMPLETED'))
 );
+
+-- Migration douce pour une base déjà initialisée par une version précédente.
+ALTER TABLE exam_sessions ADD COLUMN IF NOT EXISTS duration_min INTEGER;
+ALTER TABLE exam_sessions ADD COLUMN IF NOT EXISTS ends_at TIMESTAMP WITH TIME ZONE;
 
 -- ===== Student Answers =====
 CREATE TABLE IF NOT EXISTS student_answers (
@@ -136,4 +142,9 @@ ON CONFLICT DO NOTHING;
 INSERT INTO exam_sessions (id, exam_id, student_id, max_score, status, started_at)
 VALUES (1, 101, 42, 10.0, 'NOT_STARTED', NOW())
 ON CONFLICT (id) DO NOTHING;
+
+-- Ensure sequences continue after explicit ID inserts
+SELECT setval(pg_get_serial_sequence('questions', 'id'), COALESCE((SELECT MAX(id) FROM questions), 1));
+SELECT setval(pg_get_serial_sequence('response_options', 'id'), COALESCE((SELECT MAX(id) FROM response_options), 1));
+SELECT setval(pg_get_serial_sequence('exam_sessions', 'id'), COALESCE((SELECT MAX(id) FROM exam_sessions), 1));
 

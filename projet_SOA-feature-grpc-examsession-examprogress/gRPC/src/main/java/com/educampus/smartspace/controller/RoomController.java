@@ -8,6 +8,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/rooms")
+// CORS centralisé sur l'API Gateway.
 public class RoomController {
 
     private final RoomService roomService;

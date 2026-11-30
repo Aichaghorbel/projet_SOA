@@ -1,16 +1,16 @@
-<div class="app-layout">
-  <!-- Ergonomic Left Sidebar -->
-  <app-sidebar></app-sidebar>
+<div class="app-layout" [class.auth-layout]="isAuthPage">
+  <!-- Ergonomic Left Sidebar (masquée sur les pages d'authentification) -->
+  <app-sidebar *ngIf="!isAuthPage"></app-sidebar>
 
   <!-- Main Viewport Area -->
   <div class="main-viewport">
-    <app-navbar></app-navbar>
+    <app-navbar *ngIf="!isAuthPage"></app-navbar>
 
     <main class="page-content-wrapper">
       <router-outlet></router-outlet>
     </main>
 
     <!-- Clean Minimal Footer -->
-    <app-footer></app-footer>
+    <app-footer *ngIf="!isAuthPage"></app-footer>
   </div>
 </div>

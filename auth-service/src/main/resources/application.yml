@@ -1,5 +1,5 @@
 server:
-  port: 8084
+  port: ${SERVER_PORT:8084}
 
 spring:
   application:
@@ -9,7 +9,8 @@ auth:
   jwt:
     # HS256 : au moins 32 caractères. En vrai : variable JWT_SECRET dans .env
     secret: ${JWT_SECRET:dev-only-secret-change-me-please-32-chars-min}
-    expiration-minutes: ${JWT_EXPIRATION_MINUTES:15}
+    # 8 heures : une session couvre toute une journée de TP/démonstration.
+    expiration-minutes: ${JWT_EXPIRATION_MINUTES:480}
   # Utilisateurs de DÉVELOPPEMENT uniquement (hachés en BCrypt au démarrage)
   users:
     - username: admin
@@ -21,3 +22,31 @@ auth:
     - username: student
       password: student123
       roles: [STUDENT]
+      # Rattachement au dossier ETU2025101 (Sarra Trabelsi) semé dans academic-service.
+      student-number: ETU2025101
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+  tracing:
+    sampling:
+      probability: 1.0
+  # Spring Boot 3.3 native OTLP exporter configuration.
+  otlp:
+    tracing:
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318/v1/traces}
+      protocol: ${OTEL_EXPORTER_OTLP_PROTOCOL:http/protobuf}
+
+otel:
+  exporter:
+    otlp:
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318/v1/traces}
+      protocol: http/protobuf
+  resource:
+    attributes:
+      service.name: ${spring.application.name}

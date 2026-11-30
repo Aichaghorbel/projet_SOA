@@ -29,15 +29,17 @@ public class JwtService {
         this.expirationMinutes = properties.jwt().expirationMinutes();
     }
 
-    public String generate(String username, List<String> roles) {
+    public String generate(String username, List<String> roles, String studentNumber) {
         Instant now = Instant.now();
-        return Jwts.builder()
+        var builder = Jwts.builder()
                 .subject(username)
                 .claim("roles", roles)
                 .issuedAt(Date.from(now))
-                .expiration(Date.from(now.plusSeconds(expirationMinutes * 60)))
-                .signWith(key)
-                .compact();
+                .expiration(Date.from(now.plusSeconds(expirationMinutes * 60)));
+        if (studentNumber != null && !studentNumber.isBlank()) {
+            builder.claim("studentNumber", studentNumber);
+        }
+        return builder.signWith(key).compact();
     }
 
     public long expiresInSeconds() {

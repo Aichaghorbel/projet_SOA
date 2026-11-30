@@ -123,7 +123,14 @@ ON CONFLICT DO NOTHING;
 
 INSERT INTO exams (course_id, title, exam_date, duration_min)
 SELECT id, 'Examen final Algorithmique', TIMESTAMP '2027-01-15 09:00', 120
-FROM courses WHERE code = 'ALG101';
+FROM courses WHERE code = 'ALG101'
+ON CONFLICT DO NOTHING;
+
+-- Align Exam 101 with SmartSpace interactive gRPC exam
+INSERT INTO exams (id, course_id, title, exam_date, duration_min, room_id, max_grade)
+SELECT 101, id, 'Introduction to SOA (gRPC Interactive Exam)', TIMESTAMP '2027-01-20 10:00', 45, 1, 20.00
+FROM courses WHERE code = 'ALG101'
+ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO results (enrollment_id, exam_id, grade, session_type, status, source)
 SELECT e.id, x.id, 15.50, 'NORMAL', 'PUBLISHED', 'MANUAL'
@@ -131,4 +138,13 @@ FROM enrollments e
 JOIN students s ON s.id = e.student_id
 JOIN courses  c ON c.id = e.course_id
 JOIN exams    x ON x.course_id = c.id
-WHERE s.student_number = 'ETU2025101' AND c.code = 'ALG101';
+WHERE s.student_number = 'ETU2025101' AND c.code = 'ALG101' AND x.id <> 101
+ON CONFLICT DO NOTHING;
+
+-- Reset sequences to prevent duplicate key errors after explicit ID inserts
+SELECT setval(pg_get_serial_sequence('students', 'id'), COALESCE((SELECT MAX(id) FROM students), 1));
+SELECT setval(pg_get_serial_sequence('courses', 'id'), COALESCE((SELECT MAX(id) FROM courses), 1));
+SELECT setval(pg_get_serial_sequence('course_schedules', 'id'), COALESCE((SELECT MAX(id) FROM course_schedules), 1));
+SELECT setval(pg_get_serial_sequence('enrollments', 'id'), COALESCE((SELECT MAX(id) FROM enrollments), 1));
+SELECT setval(pg_get_serial_sequence('exams', 'id'), COALESCE((SELECT MAX(id) FROM exams), 101));
+SELECT setval(pg_get_serial_sequence('results', 'id'), COALESCE((SELECT MAX(id) FROM results), 1));

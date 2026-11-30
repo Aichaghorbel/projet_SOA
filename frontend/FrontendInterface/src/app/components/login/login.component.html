@@ -1,0 +1,105 @@
+<div class="auth-page">
+  <div class="auth-shell">
+    <!-- Brand panel -->
+    <div class="auth-brand-panel">
+      <div class="auth-brand-top">
+        <img src="assets/iit-1536x970-1.png" alt="Logo IIT" class="auth-logo">
+        <div>
+          <span class="auth-brand-name">Edu<span>Campus</span></span>
+          <span class="auth-brand-sub">IIT Sfax &bull; Portail Universitaire</span>
+        </div>
+      </div>
+
+      <div class="auth-brand-message">
+        <h1>Un seul accès à<br>toute la vie universitaire.</h1>
+        <p>Gestion académique, espaces intelligents, examens en ligne et certifications officielles.</p>
+      </div>
+
+      <div class="auth-brand-features">
+        <div><i class="fa-solid fa-graduation-cap"></i> Pédagogie & études</div>
+        <div><i class="fa-solid fa-door-open"></i> Salles & examens</div>
+        <div><i class="fa-solid fa-stamp"></i> Administration & scolarité</div>
+      </div>
+
+      <div class="auth-brand-footer">Plateforme sécurisée par authentification JWT</div>
+    </div>
+
+    <!-- Form panel -->
+    <div class="auth-form-panel">
+      <form class="auth-card ui-card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <div class="auth-card-header">
+          <span class="auth-kicker">Bienvenue</span>
+          <h2>Connexion à EduCampus</h2>
+          <p>Saisissez vos identifiants universitaires pour accéder à votre espace.</p>
+        </div>
+
+        <div class="auth-error" *ngIf="errorMessage">
+          <i class="fa-solid fa-circle-exclamation"></i>
+          <span>{{ errorMessage }}</span>
+        </div>
+
+        <div class="auth-field">
+          <label class="form-label" for="login-username">Nom d'utilisateur</label>
+          <div class="auth-input-wrap">
+            <i class="fa-solid fa-user"></i>
+            <input
+              id="login-username"
+              type="text"
+              class="form-control"
+              formControlName="username"
+              placeholder="Votre identifiant"
+              autocomplete="username">
+          </div>
+          <small class="auth-field-error"
+            *ngIf="form.get('username')?.touched && form.get('username')?.invalid">
+            L'identifiant est obligatoire (3 caractères minimum).
+          </small>
+        </div>
+
+        <div class="auth-field">
+          <label class="form-label" for="login-password">Mot de passe</label>
+          <div class="auth-input-wrap">
+            <i class="fa-solid fa-lock"></i>
+            <input
+              id="login-password"
+              [type]="showPassword ? 'text' : 'password'"
+              class="form-control"
+              formControlName="password"
+              placeholder="Votre mot de passe"
+              autocomplete="current-password">
+            <button type="button" class="auth-eye" (click)="showPassword = !showPassword"
+              [attr.aria-label]="showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'">
+              <i class="fa-solid" [class.fa-eye]="!showPassword" [class.fa-eye-slash]="showPassword"></i>
+            </button>
+          </div>
+          <small class="auth-field-error"
+            *ngIf="form.get('password')?.touched && form.get('password')?.invalid">
+            Le mot de passe est obligatoire.
+          </small>
+        </div>
+
+        <button type="submit" class="btn btn-primary auth-submit" [disabled]="loading">
+          <i class="fa-solid" [class.fa-spinner]="loading" [class.fa-spin]="loading"
+            [class.fa-right-to-bracket]="!loading"></i>
+          <span>{{ loading ? 'Connexion en cours...' : 'Se connecter' }}</span>
+        </button>
+
+        <div class="demo-hint">
+          <i class="fa-solid fa-circle-info"></i>
+          <div>
+            <strong>Comptes fournis par auth-service</strong>
+            <span>Les identifiants de démonstration sont documentés dans <code>docs/verification-and-demo.md</code> et utilisés par <code>scripts/demo-e2e.ps1</code>. Aucun compte n'est codé en dur dans l'interface : la connexion passe toujours par <code>/auth/login</code>.</span>
+          </div>
+        </div>
+
+        <div class="auth-switch">
+          Pas encore de compte ? <a routerLink="/register">Créer un compte étudiant</a>
+        </div>
+      </form>
+
+      <a routerLink="/architecture" class="auth-architecture-link">
+        <i class="fa-solid fa-diagram-project"></i> Découvrir l'architecture de la plateforme
+      </a>
+    </div>
+  </div>
+</div>

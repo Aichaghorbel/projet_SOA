@@ -9,6 +9,7 @@ public record AuthProperties(Jwt jwt, List<User> users) {
     public record Jwt(String secret, long expirationMinutes) {
     }
 
-    public record User(String username, String password, List<String> roles) {
+    /** {@code studentNumber} rattache un compte à un dossier étudiant (claim JWT + header gateway). */
+    public record User(String username, String password, List<String> roles, String studentNumber) {
     }
 }

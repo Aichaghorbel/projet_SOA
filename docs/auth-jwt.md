@@ -26,7 +26,7 @@ Client ──► API Gateway (8085) ──► auth-service (8084)          : /au
 | Service | Port | Protocole | Rôle |
 |---|:---:|:---:|---|
 | **API Gateway** | `8085` | HTTP | Point d'entrée unique, filtre JWT & RBAC |
-| **auth-service** | `8084` | REST | Login, génération des tokens JWT HS256 |
+| **auth-service** | `8084` | REST | Login, **register**, génération des tokens JWT HS256 |
 | **academic-service** | `8081` | REST | Orchestrateur métier (étudiants, cours, inscriptions, résultats) |
 | **university-administration** | `8083` | SOAP | Éligibilité et certification (appelé par Academic en SOAP) |
 | **Smart Space & Exam** | `9090` | gRPC | Salles et correction d'examen (appelé par Academic en gRPC) |
@@ -38,6 +38,7 @@ Client ──► API Gateway (8085) ──► auth-service (8084)          : /au
 | Adresse | Usage |
 |---|---|
 | `http://localhost:8085/auth/login` | Login via la Gateway |
+| `http://localhost:8085/auth/register` | Auto-inscription (compte `STUDENT`) via la Gateway |
 | `http://localhost:8085/swagger-ui.html` | Swagger d'Academic via la Gateway (bouton **Authorize**) |
 | `http://localhost:8084/swagger-ui/index.html` | Swagger direct du service Auth |
 
@@ -51,9 +52,13 @@ Client ──► API Gateway (8085) ──► auth-service (8084)          : /au
 | `teacher` | `teacher123` | `TEACHER` | Accès complet (lecture et écriture) |
 | `student` | `student123` | `STUDENT` | Lecture globale + inscription cours (`POST /enrollments`) + demande certification (`POST /certification-requests`) |
 
+Les comptes créés via `/auth/register` reçoivent **toujours** le rôle `STUDENT`, même si le client envoie `roles:["ADMIN"]` : les rôles fournis par le client sont ignorés côté serveur. Les doublons de username sont rejetés avec `409 Conflict`.
+
 ---
 
-## 4. Login
+## 4. Login et inscription
+
+### 4.1 Login
 
 `POST http://localhost:8085/auth/login`
 
@@ -74,6 +79,25 @@ Réponse `200 OK` :
 }
 ```
 
+### 4.2 Inscription (self-register)
+
+`POST http://localhost:8085/auth/register`
+
+```json
+{
+  "username": "newstudent",
+  "password": "secret123",
+  "roles": ["STUDENT"]
+}
+```
+
+Réponse `200 OK` : le même objet token que le login (connexion automatique). Le champ `roles` est optionnel et **toujours ignoré** : le serveur force `["STUDENT"]`.
+Contraintes : username 3–64 caractères, password 6–128 caractères, username unique (`409` sinon).
+
+### 4.3 Parcours frontend
+
+Le frontend Angular n'est **plus statique** : `AuthService` appelle ces deux endpoints, persiste le JWT dans `localStorage` (`educampus.token`), le décode pour afficher le vrai username/rôle, et l'ajoute à chaque requête via un intercepteur `Authorization: Bearer <token>`. Un `AuthGuard` protège les routes ; un `Logout` supprime le token. Pour les flux SSE (`EventSource`, qui ne peut pas poser d'en-tête), le token est transmis en query parameter `?token=...` et la Gateway le vérifie aussi. Sans token valide, l'utilisateur est redirigé vers `/login` — plus d'accès direct au dashboard.
+
 ---
 
 ## 5. Règles d'accès (RBAC) appliquées par la Gateway
@@ -85,6 +109,8 @@ Réponse `200 OK` :
 | `POST`, `PUT`, `PATCH`, `DELETE` sur `/api/**` | `ADMIN`, `TEACHER` | `403 Forbidden` |
 | `POST /api/v1/certification-requests` | `ADMIN`, `TEACHER`, `STUDENT` | `403 Forbidden` |
 | `POST /api/v1/enrollments` | `ADMIN`, `TEACHER`, `STUDENT` | `403 Forbidden` |
+| `POST /api/v1/academic/exams/sessions/{id}/submit-via-grpc` | `ADMIN`, `TEACHER`, `STUDENT` | `403 Forbidden` |
+| `POST /api/reservations`, `/api/v1/exams/sessions/**` | `ADMIN`, `TEACHER`, `STUDENT` | `403 Forbidden` |
 
 La Gateway supprime systématiquement les en-têtes `X-User` et `X-Roles` envoyés par le client, puis les recrée à partir du token JWT vérifié pour éviter toute usurpation d'identité.
 

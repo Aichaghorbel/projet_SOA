@@ -35,26 +35,28 @@
     </ul>
 
     <!-- Group: ESPACES & EXAMENS (Responsabilité 2) -->
-    <div class="nav-section-title">ESPACES & EXAMENS</div>
+    <div class="nav-section-title">{{ authService.role === 'student' ? 'EXAMENS & ÉVALUATIONS' : 'ESPACES & EXAMENS' }}</div>
     <ul class="nav-group-list">
       <li>
         <a routerLink="/smart-space" routerLinkActive="active" class="nav-item-link">
-          <i class="fa-solid fa-door-open nav-icon"></i>
-          <span>Salles & Évaluations</span>
+          <i class="fa-solid" [class.fa-laptop-code]="authService.role === 'student'" [class.fa-door-open]="authService.role !== 'student'" class="nav-icon"></i>
+          <span>{{ authService.role === 'student' ? 'Examens & Évaluations' : 'Salles & Évaluations' }}</span>
         </a>
       </li>
     </ul>
 
-    <!-- Group: ADMINISTRATION (Responsabilité 3) -->
-    <div class="nav-section-title">ADMINISTRATION & SCOLARITÉ</div>
-    <ul class="nav-group-list">
-      <li>
-        <a routerLink="/administration" routerLinkActive="active" class="nav-item-link">
-          <i class="fa-solid fa-stamp nav-icon"></i>
-          <span>Statut & Certifications</span>
-        </a>
-      </li>
-    </ul>
+    <!-- Group: ADMINISTRATION (Responsabilité 3) — réservé uniquement aux administrateurs -->
+    <ng-container *ngIf="authService.hasRole('ADMIN')">
+      <div class="nav-section-title">ADMINISTRATION & SCOLARITÉ</div>
+      <ul class="nav-group-list">
+        <li>
+          <a routerLink="/administration" routerLinkActive="active" class="nav-item-link">
+            <i class="fa-solid fa-stamp nav-icon"></i>
+            <span>Statut & Certifications</span>
+          </a>
+        </li>
+      </ul>
+    </ng-container>
 
     <!-- Group: ESPACE PERSONNEL -->
     <div class="nav-section-title">ESPACE PERSONNEL</div>
@@ -68,46 +70,21 @@
     </ul>
   </nav>
 
-  <!-- Sidebar Footer: Role Quick Switcher -->
+  <!-- Sidebar Footer: profil réellement authentifié -->
   <div class="sidebar-footer-box">
     <div class="role-switch-title">PROFIL UTILISATEUR</div>
-    <div class="role-selector-segmented">
-      <button 
-        type="button" 
-        class="role-seg-btn" 
-        [class.active]="currentRole === 'student'" 
-        (click)="setRole('student')">
-        Étudiant
-      </button>
-      <button 
-        type="button" 
-        class="role-seg-btn" 
-        [class.active]="currentRole === 'teacher'" 
-        (click)="setRole('teacher')">
-        Enseignant
-      </button>
-      <button 
-        type="button" 
-        class="role-seg-btn" 
-        [class.active]="currentRole === 'admin'" 
-        (click)="setRole('admin')">
-        Admin
-      </button>
+    <div class="role-badge">
+      <i class="fa-solid fa-shield-halved"></i>
+      <span>{{ roleLabel }}</span>
     </div>
 
     <div class="current-user-card">
       <div class="user-avatar-dot">
-        <span *ngIf="currentRole === 'student'">YB</span>
-        <span *ngIf="currentRole === 'teacher'">TL</span>
-        <span *ngIf="currentRole === 'admin'">AD</span>
+        <span>{{ initials }}</span>
       </div>
       <div class="user-text-meta">
-        <span class="user-fullname" *ngIf="currentRole === 'student'">Youssef Ben Amor</span>
-        <span class="user-fullname" *ngIf="currentRole === 'teacher'">Dr. Tarek Louati</span>
-        <span class="user-fullname" *ngIf="currentRole === 'admin'">Direction Scolarité</span>
-        <span class="user-subrole">
-          {{ currentRole === 'student' ? 'Génie Info - 3A' : currentRole === 'teacher' ? 'Département Info' : 'Scolarité Centrale' }}
-        </span>
+        <span class="user-fullname">{{ username }}</span>
+        <span class="user-subrole">{{ rolesLabel }}</span>
       </div>
     </div>
   </div>

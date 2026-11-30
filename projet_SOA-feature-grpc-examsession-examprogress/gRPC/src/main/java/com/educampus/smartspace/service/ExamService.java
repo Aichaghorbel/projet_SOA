@@ -3,6 +3,8 @@ package com.educampus.smartspace.service;
 import com.educampus.smartspace.exception.ExamSessionNotFoundException;
 import com.educampus.smartspace.exception.InvalidExamSubmissionException;
 import com.educampus.smartspace.exception.QuestionNotFoundException;
+import com.educampus.smartspace.kafka.ExamEventPublisher;
+import com.educampus.smartspace.kafka.ExamGradedEvent;
 import com.educampus.smartspace.model.*;
 import com.educampus.smartspace.repository.*;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +35,7 @@ public class ExamService {
     private final QuestionRepository questionRepository;
     private final ResponseOptionRepository responseOptionRepository;
     private final CorrectionService correctionService;
+    private final ExamEventPublisher examEventPublisher;
 
     // =====================================================================
     // Unary RPC — SubmitExam
@@ -78,6 +81,11 @@ public class ExamService {
         boolean passed = !grade.equals("F");
 
         log.info("SubmitExam complete: session={}, score={}/{}, grade={}", session.getId(), totalScore, maxScore, grade);
+
+        // Publish exam.graded event to Kafka → consumed by notification-service
+        examEventPublisher.publishExamGraded(
+                ExamGradedEvent.of(session.getId(), studentId, examId, totalScore, maxScore, grade, passed));
+
         return new ExamResult(session.getId(), totalScore, maxScore, grade, passed);
     }
 
@@ -147,6 +155,11 @@ public class ExamService {
         boolean passed = !grade.equals("F");
 
         log.info("StreamExamProgress complete: session={}, score={}/{}", session.getId(), totalScore, maxScore);
+
+        // Publish exam.graded event to Kafka → consumed by notification-service
+        examEventPublisher.publishExamGraded(
+                ExamGradedEvent.of(session.getId(), studentId, examId, totalScore, maxScore, grade, passed));
+
         return new ExamResult(session.getId(), totalScore, maxScore, grade, passed);
     }
 
@@ -164,6 +177,23 @@ public class ExamService {
                 throw new InvalidExamSubmissionException(
                         "Exam session " + examSessionId + " has already been submitted and completed (status=" + session.getStatus() + "). Re-submission is not allowed.");
             }
+            // Une session n'est soumissible que si l'enseignant l'a réellement
+            // ouverte : endsAt est fixé côté serveur à l'ouverture, et seul ce
+            // champ fait foi. Le chrono du navigateur n'est qu'un affichage.
+            if (session.getEndsAt() == null) {
+                throw new InvalidExamSubmissionException(
+                        "Exam session " + examSessionId + " has not been opened by the teacher yet.");
+            }
+            if (session.getStatus() != ExamStatus.IN_PROGRESS) {
+                throw new InvalidExamSubmissionException(
+                        "Exam session " + examSessionId + " is not open for submission (status="
+                                + session.getStatus() + "). Ask your teacher to open it.");
+            }
+            if (!Instant.now().isBefore(session.getEndsAt())) {
+                throw new InvalidExamSubmissionException(
+                        "Exam session " + examSessionId + " is closed: the deadline ("
+                                + session.getEndsAt() + ") has passed.");
+            }
             if (session.getExamId() != null && !session.getExamId().equals(examId)) {
                 throw new InvalidExamSubmissionException(
                         "ExamSession " + examSessionId + " belongs to exam " + session.getExamId() + ", not exam " + examId);
@@ -174,17 +204,10 @@ public class ExamService {
             }
             return session;
         }
-        // Create new session on-the-fly when session id=0 (for integration tests or new sessions)
-        List<Question> qs = questionRepository.findByExamIdOrderByQuestionNumberAsc(examId);
-        double maxScore = qs.stream().mapToDouble(Question::getMaxPoints).sum();
-        ExamSession newSession = ExamSession.builder()
-                .examId(examId)
-                .studentId(studentId)
-                .maxScore(maxScore > 0 ? maxScore : 100.0)
-                .startedAt(Instant.now())
-                .status(ExamStatus.NOT_STARTED)
-                .build();
-        return examSessionRepository.save(newSession);
+        // Plus aucune session "improvisee" cote serveur : l'enseignant prépare
+        // et ouvre explicitement la session, ce qui fixe l'échéance.
+        throw new InvalidExamSubmissionException(
+                "A real exam session id is required: the teacher must create and open it first.");
     }
 
     private Question findQuestion(List<Question> questions, Long questionId) {

@@ -16,3 +16,15 @@
 .page-content-wrapper {
   flex: 1;
 }
+
+/* Les pages de connexion / inscription occupent tout l'écran. */
+.app-layout.auth-layout {
+  display: block;
+  min-height: 100vh;
+}
+
+.app-layout.auth-layout .main-viewport {
+  height: auto;
+  min-height: 100vh;
+  overflow: visible;
+}

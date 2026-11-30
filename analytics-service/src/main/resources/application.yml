@@ -1,0 +1,51 @@
+server:
+  port: ${SERVER_PORT:8087}
+
+spring:
+  application:
+    name: analytics-service
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: analytics-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "com.educampus.*"
+        spring.json.use.type.headers: false
+        spring.json.value.default.type: com.educampus.analytics.model.ExamGradedEvent
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+  tracing:
+    sampling:
+      probability: 1.0
+  # Spring Boot 3.3 native OTLP exporter configuration.
+  otlp:
+    tracing:
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318/v1/traces}
+      protocol: ${OTEL_EXPORTER_OTLP_PROTOCOL:http/protobuf}
+
+otel:
+  exporter:
+    otlp:
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318/v1/traces}
+      protocol: http/protobuf
+  resource:
+    attributes:
+      service.name: ${spring.application.name}
+
+logging:
+  level:
+    com.educampus.analytics: DEBUG
+    org.springframework.kafka: INFO

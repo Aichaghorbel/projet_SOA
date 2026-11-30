@@ -39,3 +39,6 @@ INSERT INTO room (id, name, capacity, location, is_active) VALUES
     (2, 'Salle B101', 30, 'Bâtiment Informatique - 1er étage', TRUE),
     (3, 'Labo Réseau', 25, 'Bâtiment Informatique - 2ème étage', TRUE)
 ON CONFLICT (id) DO NOTHING;
+
+-- Ensure sequence continues after seeded IDs
+SELECT setval(pg_get_serial_sequence('room', 'id'), COALESCE((SELECT MAX(id) FROM room), 1));

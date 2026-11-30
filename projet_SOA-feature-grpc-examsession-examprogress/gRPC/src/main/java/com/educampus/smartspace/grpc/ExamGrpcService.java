@@ -87,7 +87,7 @@ public class ExamGrpcService extends ExamServiceGrpc.ExamServiceImplBase {
         try {
             validateRequest(request);
 
-            examService.streamExamProgress(
+            ExamResult result = examService.streamExamProgress(
                     request.getExamSessionId(),
                     request.getStudentId(),
                     request.getExamId(),
@@ -99,6 +99,14 @@ public class ExamGrpcService extends ExamServiceGrpc.ExamServiceImplBase {
                         responseObserver.onNext(event);
                     }
             );
+
+            // Événement synthétique final : le flux REST/SSE de la façade Academic
+            // peut ainsi émettre "completed" avec le vrai résultat sans second appel.
+            responseObserver.onNext(ExamProgressEvent.newBuilder()
+                    .setExamSessionId(result.examSessionId())
+                    .setIsFinal(true)
+                    .setFinalResult(buildResponse(result))
+                    .build());
 
             responseObserver.onCompleted();
             log.info("StreamExamProgress completed: session={}", request.getExamSessionId());

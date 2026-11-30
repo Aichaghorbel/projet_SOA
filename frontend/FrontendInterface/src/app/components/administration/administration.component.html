@@ -20,8 +20,22 @@
     </div>
   </div>
 
+  <!-- Loading / error states with retry -->
+  <div class="ui-card ui-card-body text-center" *ngIf="loading">
+    <i class="fa-solid fa-spinner fa-spin text-navy"></i>
+    <p class="text-muted mt-1">Chargement des dossiers et certifications...</p>
+  </div>
+
+  <div class="ui-card ui-card-body" *ngIf="error && !loading">
+    <i class="fa-solid fa-circle-exclamation text-danger"></i>
+    <span>{{ error }}</span>
+    <button type="button" class="btn btn-primary btn-sm ml-2" (click)="loadData()">
+      <i class="fa-solid fa-rotate-right"></i> Réessayer
+    </button>
+  </div>
+
   <!-- Subnav Tabs -->
-  <div class="subnav-tabs">
+  <div class="subnav-tabs" *ngIf="!loading">
     <button class="subnav-tab-btn" [class.active]="activeTab === 'eligibility'" (click)="activeTab = 'eligibility'">
       <i class="fa-solid fa-user-check"></i>
       <span>Vérification d'Éligibilité</span>
@@ -35,6 +49,113 @@
       <i class="fa-solid fa-file-contract"></i>
       <span>Attestation Officielle IIT</span>
     </button>
+    <button class="subnav-tab-btn" [class.active]="activeTab === 'enrollments'" (click)="activeTab = 'enrollments'">
+      <i class="fa-solid fa-list-check"></i>
+      <span>Inscriptions & Résultats</span>
+      <span class="subnav-tab-badge">{{ enrollments.length }}</span>
+    </button>
+  </div>
+
+  <!-- ==================== TAB: INSCRIPTIONS & RÉSULTATS (ACL ADMIN) ==================== -->
+  <div *ngIf="activeTab === 'enrollments' && !loading">
+    <div class="ui-card ui-card-body mb-4">
+      <h3 class="ui-card-title"><i class="fa-solid fa-square-poll-vertical text-navy"></i> Publier un résultat</h3>
+      <div class="form-grid-2 mt-3">
+        <div class="form-group">
+          <label class="form-label">Inscription</label>
+          <select class="form-control" [(ngModel)]="resultForm.enrollmentId">
+            <option [ngValue]="null">—</option>
+            <option *ngFor="let e of enrollments" [ngValue]="asNumber(e.id)">
+              #{{ e.id }} · étudiant {{ e.studentId }} · cours {{ e.courseId }} ({{ e.status }})
+            </option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Examen</label>
+          <input type="number" class="form-control" [(ngModel)]="resultForm.examId" placeholder="101">
+        </div>
+      </div>
+      <div class="form-grid-2 mt-3">
+        <div class="form-group">
+          <label class="form-label">Note / 20</label>
+          <input type="number" min="0" max="20" step="0.25" class="form-control" [(ngModel)]="resultForm.grade">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Session</label>
+          <select class="form-control" [(ngModel)]="resultForm.sessionType">
+            <option value="NORMAL">Normale</option>
+            <option value="RATTRAPAGE">Rattrapage</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group mt-3">
+        <label class="form-label">Commentaire</label>
+        <input class="form-control" [(ngModel)]="resultForm.comment" placeholder="Appréciation du jury">
+      </div>
+      <button class="btn btn-primary mt-3" [disabled]="savingResult" (click)="saveResult()">
+        <i class="fa-solid fa-check"></i> Publier le résultat
+      </button>
+    </div>
+
+    <div class="data-table-card">
+      <div class="ui-card-header">
+        <div class="ui-card-title"><i class="fa-solid fa-list-check text-navy"></i><span>Inscriptions</span></div>
+      </div>
+      <table class="clean-table">
+        <thead><tr><th>#</th><th>Étudiant</th><th>Cours</th><th>Année</th><th>Statut</th><th class="text-right">Actions</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let e of enrollments">
+            <td class="font-mono">{{ e.id }}</td>
+            <td>{{ e.studentId }}</td>
+            <td>{{ e.courseId }}</td>
+            <td>{{ e.academicYear }}</td>
+            <td>{{ e.status }}</td>
+            <td class="text-right">
+              <select class="form-control form-control-sm" [value]="e.status"
+                      [disabled]="busyEnrollmentId === asNumber(e.id)"
+                      (change)="changeEnrollmentStatus(e, $any($event.target).value)">
+                <option value="PENDING">PENDING</option>
+                <option value="CONFIRMED">CONFIRMED</option>
+                <option value="CANCELLED">CANCELLED</option>
+                <option value="COMPLETED">COMPLETED</option>
+              </select>
+              <button class="btn btn-outline-danger btn-sm" [disabled]="deletingEnrollmentId === asNumber(e.id)" (click)="deleteEnrollment(asNumber(e.id))">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </td>
+          </tr>
+          <tr *ngIf="enrollments.length === 0">
+            <td colspan="6" class="text-center text-muted">Aucune inscription enregistrée.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="data-table-card mt-4">
+      <div class="ui-card-header">
+        <div class="ui-card-title"><i class="fa-solid fa-square-poll-vertical text-navy"></i><span>Résultats</span></div>
+      </div>
+      <table class="clean-table">
+        <thead><tr><th>#</th><th>Inscription</th><th>Examen</th><th>Note</th><th>Statut</th><th class="text-right">Action</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let r of results">
+            <td class="font-mono">{{ r.id }}</td>
+            <td>{{ r.enrollmentId }}</td>
+            <td>{{ r.examId }}</td>
+            <td><strong>{{ r.grade }}</strong> / 20</td>
+            <td>{{ r.status }}</td>
+            <td class="text-right">
+              <button class="btn btn-outline-danger btn-sm" [disabled]="deletingResultId === asNumber(r.id)" (click)="deleteResult(asNumber(r.id))">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </td>
+          </tr>
+          <tr *ngIf="results.length === 0">
+            <td colspan="6" class="text-center text-muted">Aucun résultat publié.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 
   <!-- ==================== TAB 1: ÉLIGIBILITÉ (SIMPLE & ÉPURÉ) ==================== -->
@@ -57,17 +178,27 @@
         </button>
       </div>
 
+      <div class="ui-card-body" *ngIf="verificationError" style="padding:0.85rem 0 0;">
+        <i class="fa-solid fa-circle-exclamation text-danger"></i>
+        <span>{{ verificationError }}</span>
+      </div>
+
       <!-- Result section when student is verified -->
       <div class="student-result-simple mt-5" *ngIf="verificationReport">
         <!-- Student Header Summary -->
         <div class="student-simple-header">
           <div class="student-simple-identity">
-            <img [src]="searchedStudent?.photoUrl" class="avatar-user-lg" alt="">
+            <div class="avatar-user-lg">
+              <i class="fa-solid fa-user-graduate"></i>
+            </div>
             <div>
               <div class="flex-align-gap">
                 <h2 class="student-simple-name">{{ verificationReport.fullName }}</h2>
-                <span class="status-chip success font-bold">
-                  <i class="fa-solid fa-check"></i> Dossier Éligible
+                <span class="status-chip font-bold"
+                  [class.success]="verificationReport.status === 'ELIGIBLE'"
+                  [class.danger]="verificationReport.status !== 'ELIGIBLE'">
+                  <i class="fa-solid" [class.fa-check]="verificationReport.status === 'ELIGIBLE'" [class.fa-xmark]="verificationReport.status !== 'ELIGIBLE'"></i>
+                  {{ verificationReport.status === 'ELIGIBLE' ? 'Dossier Éligible' : verificationReport.status }}
                 </span>
               </div>
               <p class="student-simple-sub">
@@ -82,50 +213,21 @@
           </button>
         </div>
 
-        <!-- 4 Criteria in Clean Horizontal Grid -->
-        <div class="criteria-simple-grid mt-4">
-          <div class="criteria-card">
-            <div class="criteria-icon bg-green-subtle">
-              <i class="fa-solid fa-receipt text-success"></i>
-            </div>
-            <div class="criteria-text">
-              <span class="criteria-title">Frais de Scolarité</span>
-              <span class="criteria-status text-success"><i class="fa-solid fa-check"></i> En Règle</span>
-              <span class="criteria-desc">Quitus financier semestriel acquitté</span>
-            </div>
-          </div>
-
-          <div class="criteria-card">
-            <div class="criteria-icon bg-blue-subtle">
-              <i class="fa-solid fa-book-bookmark text-navy"></i>
-            </div>
-            <div class="criteria-text">
-              <span class="criteria-title">Bibliothèque IIT</span>
-              <span class="criteria-status text-success"><i class="fa-solid fa-check"></i> En Règle</span>
-              <span class="criteria-desc">Aucun document en retard</span>
-            </div>
-          </div>
-
-          <div class="criteria-card">
-            <div class="criteria-icon bg-purple-subtle">
-              <i class="fa-solid fa-scale-balanced text-purple"></i>
-            </div>
-            <div class="criteria-text">
-              <span class="criteria-title">Discipline</span>
-              <span class="criteria-status text-success"><i class="fa-solid fa-check"></i> Vierge</span>
-              <span class="criteria-desc">Aucune sanction académique</span>
-            </div>
-          </div>
-
-          <div class="criteria-card">
-            <div class="criteria-icon bg-gold-subtle">
-              <i class="fa-solid fa-award text-gold"></i>
-            </div>
-            <div class="criteria-text">
-              <span class="criteria-title">Prérequis ECTS</span>
-              <span class="criteria-status text-success"><i class="fa-solid fa-check"></i> Validé</span>
-              <span class="criteria-desc">120 / 120 Crédits ECTS</span>
-            </div>
+        <!-- Résultat réel renvoyé par SOAP University Administration :
+             le contrat n'expose qu'un booléen global et un statut, aucun détail
+             (frais / bibliothèque / discipline) n'est fabriqué côté navigateur. -->
+        <div class="ui-card ui-card-body mt-4" *ngIf="verificationReport">
+          <div class="criteria-text">
+            <span class="criteria-title">Vérification SOAP · {{ verificationReport.matricule }}</span>
+            <span class="criteria-status" [class.text-success]="verificationReport.eligible" [class.text-danger]="!verificationReport.eligible">
+              <i class="fa-solid" [class.fa-check]="verificationReport.eligible" [class.fa-xmark]="!verificationReport.eligible"></i>
+              {{ verificationReport.eligible ? 'Dossier éligible' : 'Dossier non éligible' }}
+            </span>
+            <span class="criteria-desc">
+              Statut SOAP : {{ verificationReport.soapStatus }} ·
+              {{ verificationReport.creditsEarned }} crédits ECTS enregistrés dans Academic Service ·
+              audit du {{ verificationReport.dateAudit }}
+            </span>
           </div>
         </div>
       </div>
@@ -380,7 +482,7 @@
       </div>
       <div class="modal-footer">
         <button class="btn btn-secondary" (click)="closeNewRequest()">Annuler</button>
-        <button class="btn btn-primary" (click)="submitCertificateRequest()">
+        <button class="btn btn-primary" [disabled]="submittingCertificate" (click)="submitCertificateRequest()">
           <i class="fa-solid fa-check"></i> Émettre le Document
         </button>
       </div>

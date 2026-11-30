@@ -16,7 +16,7 @@ export class ArchitectureComponent {
       format: 'JSON / HTTP',
       responsabilite: 'Gérer les étudiants, les cours, les inscriptions, les emplois du temps, les examens et les résultats.',
       justification: 'REST permet au portail web de communiquer facilement avec le système grâce à HTTP et JSON.',
-      endpoints: ['GET /api/v1/students', 'POST /api/v1/students', 'GET /api/v1/courses', 'PUT /api/v1/enrollments'],
+      endpoints: ['GET /api/v1/students', 'POST /api/v1/students', 'GET /api/v1/courses', 'PATCH /api/v1/enrollments/{id}'],
       badgeClass: 'badge-service-rest'
     },
     {

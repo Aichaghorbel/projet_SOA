@@ -232,7 +232,8 @@ class ExamGrpcServiceTest {
         });
 
         assertThat(completed.get()).isTrue();
-        assertThat(events).hasSize(2);
+        // 2 événements de progression + 1 événement synthétique final portant le résultat
+        assertThat(events).hasSize(3);
 
         assertThat(events.get(0).getQuestionNumber()).isEqualTo(1);
         assertThat(events.get(0).getProgressPercentage()).isEqualTo(50);
@@ -241,6 +242,13 @@ class ExamGrpcServiceTest {
         assertThat(events.get(1).getQuestionNumber()).isEqualTo(2);
         assertThat(events.get(1).getProgressPercentage()).isEqualTo(100);
         assertThat(events.get(1).getIsFinal()).isTrue();
+
+        ExamProgressEvent finalEvent = events.get(2);
+        assertThat(finalEvent.getIsFinal()).isTrue();
+        assertThat(finalEvent.hasFinalResult()).isTrue();
+        assertThat(finalEvent.getFinalResult().getTotalScore()).isEqualTo(10.0);
+        assertThat(finalEvent.getFinalResult().getGrade()).isEqualTo("A");
+        assertThat(finalEvent.getFinalResult().getPassed()).isTrue();
     }
 
     @Test

@@ -16,25 +16,36 @@ export interface Student {
   photoUrl: string;
 }
 
+/**
+ * Course model — fields align with Academic Service API responses.
+ * Alias fields are kept for HTML templates using either legacy name.
+ */
 export interface Course {
   id: string;
   code: string;
-  title: string;
+  // Primary name fields — components use `name`; API may return `title`
+  name?: string;
+  title?: string;
   credits: number;
-  department: string;
+  // Department / classification
+  department?: string;
   semester: string;
-  teacher: string;
-  room: string;
+  // Instructor — components use `professor`; API may return `teacher`
+  professor?: string;
+  teacher?: string;
+  // Location — components use `schedule`; API may return `room`
+  room?: string;
+  schedule?: string;
+  scheduleTime?: string;
   enrolledCount: number;
   maxCapacity: number;
-  scheduleTime: string;
   description: string;
   isEnrolled?: boolean;
 }
 
 export interface TimetableEntry {
   id: string;
-  day: 'Lundi' | 'Mardi' | 'Mercredi' | 'Jeudi' | 'Vendredi' | 'Samedi';
+  day: 'Lundi' | 'Mardi' | 'Mercredi' | 'Jeudi' | 'Vendredi' | 'Samedi' | 'Non planifié';
   timeSlot: string;
   courseCode: string;
   courseTitle: string;
@@ -45,26 +56,39 @@ export interface TimetableEntry {
   color: string;
 }
 
+/**
+ * GradeRecord — unified model for API responses.
+ * Components map `courseTitle`, `examScore`, `dsScore`, `finalScore`, `status: 'Admis'|...`
+ * and API fields `courseCode`, `courseName`, `grade`, `session`, `status: 'Validé'|...`
+ */
 export interface GradeRecord {
-  id: string;
-  studentId: string;
-  studentName: string;
-  matricule: string;
-  courseCode: string;
-  courseTitle: string;
-  examScore: number;
-  dsScore: number;
+  // Display fields used by result tables
+  id?: string;
+  studentId?: string;
+  studentName?: string;
+  matricule?: string;
+  courseTitle?: string;
+  examScore?: number;
+  dsScore?: number;
   tpScore?: number;
-  finalScore: number;
-  status: 'Admis' | 'Rattrapage' | 'Non Validé';
-  session: 'Principale' | 'Rattrapage';
+  finalScore?: number;
+
+  // API-mapped fields used by academic.component.ts
+  courseCode?: string;
+  courseName?: string;
+  credits?: number;
+  grade?: number;
+  session?: string;
+
+  // Status — both sets of values allowed
+  status: 'Admis' | 'Rattrapage' | 'Non Validé' | 'Validé';
 }
 
 export interface Room {
   id: string;
   code: string;
   name: string;
-  type: 'Amphithéâtre' | 'Labo Informatique' | 'Salle de Cours' | 'Salle de Conférence';
+  type: 'Amphithéâtre' | 'Labo Informatique' | 'Salle de Cours' | 'Salle de Conférence' | 'Non renseigné';
   capacity: number;
   floor: string;
   equipment: string[];
@@ -98,6 +122,8 @@ export interface Exam {
   totalQuestions: number;
   status: 'A_VENIR' | 'EN_COURS' | 'TERMINE';
   avgScore?: number;
+  /** Barème renvoyé par /api/v1/academic/exams (maxGrade). */
+  maxScore?: number;
 }
 
 export interface ExamQuestion {
@@ -108,6 +134,7 @@ export interface ExamQuestion {
   selectedAnswer?: number;
   theme: string;
   explanation: string;
+  maxPoints?: number;
 }
 
 export interface ExamSubmissionResult {

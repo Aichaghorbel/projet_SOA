@@ -1,7 +1,10 @@
 package com.educampus.smartspace.service;
 
 import com.educampus.smartspace.exception.ExamSessionNotFoundException;
+import com.educampus.smartspace.exception.InvalidExamSubmissionException;
 import com.educampus.smartspace.exception.QuestionNotFoundException;
+import com.educampus.smartspace.kafka.ExamEventPublisher;
+import com.educampus.smartspace.kafka.ExamGradedEvent;
 import com.educampus.smartspace.model.*;
 import com.educampus.smartspace.repository.*;
 import com.educampus.smartspace.service.ExamService.ExamProgressEventDto;
@@ -14,6 +17,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -43,6 +47,9 @@ class ExamServiceTest {
     @Mock
     private ResponseOptionRepository responseOptionRepository;
 
+    @Mock
+    private ExamEventPublisher examEventPublisher;
+
     private CorrectionService correctionService;
     private ExamService examService;
 
@@ -55,7 +62,8 @@ class ExamServiceTest {
                 examProgressRepository,
                 questionRepository,
                 responseOptionRepository,
-                correctionService
+                correctionService,
+                examEventPublisher
         );
     }
 
@@ -75,8 +83,9 @@ class ExamServiceTest {
                 .examId(examId)
                 .studentId(studentId)
                 .maxScore(10.0)
-                .status(ExamStatus.NOT_STARTED)
-                .startedAt(Instant.now())
+                .status(ExamStatus.IN_PROGRESS)
+                .startedAt(Instant.now().minusSeconds(30))
+                .endsAt(Instant.now().plus(Duration.ofMinutes(30)))
                 .build();
 
         Question q1 = Question.builder()
@@ -133,6 +142,7 @@ class ExamServiceTest {
 
         verify(studentAnswerRepository, times(2)).save(any(StudentAnswer.class));
         verify(examProgressRepository, times(2)).save(any(ExamProgress.class));
+        verify(examEventPublisher, times(1)).publishExamGraded(any(ExamGradedEvent.class));
     }
 
     @Test
@@ -153,8 +163,9 @@ class ExamServiceTest {
                 .examId(101L)
                 .studentId(42L)
                 .maxScore(10.0)
-                .status(ExamStatus.NOT_STARTED)
-                .startedAt(Instant.now())
+                .status(ExamStatus.IN_PROGRESS)
+                .startedAt(Instant.now().minusSeconds(30))
+                .endsAt(Instant.now().plus(Duration.ofMinutes(30)))
                 .build();
 
         when(examSessionRepository.findById(1L)).thenReturn(Optional.of(session));
@@ -181,8 +192,9 @@ class ExamServiceTest {
                 .examId(examId)
                 .studentId(studentId)
                 .maxScore(10.0)
-                .status(ExamStatus.NOT_STARTED)
-                .startedAt(Instant.now())
+                .status(ExamStatus.IN_PROGRESS)
+                .startedAt(Instant.now().minusSeconds(30))
+                .endsAt(Instant.now().plus(Duration.ofMinutes(30)))
                 .build();
 
         Question q1 = Question.builder()
@@ -242,5 +254,57 @@ class ExamServiceTest {
         assertThat(corrected.get(1).questionNumber()).isEqualTo(2);
         assertThat(corrected.get(1).progressPercentage()).isEqualTo(100);
         assertThat(corrected.get(1).isFinal()).isTrue();
+
+        verify(examEventPublisher, times(1)).publishExamGraded(any(ExamGradedEvent.class));
+    }
+
+    @Test
+    @DisplayName("SubmitExam: a session not opened by the teacher is rejected")
+    void testSubmitRejectsSessionWithoutServerDeadline() {
+        ExamSession session = ExamSession.builder()
+                .id(7L).examId(101L).studentId(42L).maxScore(10.0)
+                .status(ExamStatus.NOT_STARTED)
+                .startedAt(Instant.now())
+                .build();
+        when(examSessionRepository.findById(7L)).thenReturn(Optional.of(session));
+
+        assertThatThrownBy(() -> examService.submitExam(7L, 42L, 101L, List.of()))
+                .isInstanceOf(InvalidExamSubmissionException.class)
+                .hasMessageContaining("not been opened by the teacher");
+        verifyNoInteractions(examEventPublisher);
+    }
+
+    @Test
+    @DisplayName("SubmitExam: an expired deadline is enforced by the server clock")
+    void testSubmitRejectsExpiredSession() {
+        ExamSession session = ExamSession.builder()
+                .id(8L).examId(101L).studentId(42L).maxScore(10.0)
+                .status(ExamStatus.IN_PROGRESS)
+                .startedAt(Instant.now().minus(Duration.ofMinutes(120)))
+                .endsAt(Instant.now().minus(Duration.ofMinutes(60)))
+                .build();
+        when(examSessionRepository.findById(8L)).thenReturn(Optional.of(session));
+
+        assertThatThrownBy(() -> examService.submitExam(8L, 42L, 101L, List.of()))
+                .isInstanceOf(InvalidExamSubmissionException.class)
+                .hasMessageContaining("deadline");
+        verifyNoInteractions(examEventPublisher);
+    }
+
+    @Test
+    @DisplayName("SubmitExam: another student's session is rejected")
+    void testSubmitRejectsWrongStudent() {
+        ExamSession session = ExamSession.builder()
+                .id(9L).examId(101L).studentId(42L).maxScore(10.0)
+                .status(ExamStatus.IN_PROGRESS)
+                .startedAt(Instant.now())
+                .endsAt(Instant.now().plus(Duration.ofMinutes(30)))
+                .build();
+        when(examSessionRepository.findById(9L)).thenReturn(Optional.of(session));
+
+        assertThatThrownBy(() -> examService.submitExam(9L, 99L, 101L, List.of()))
+                .isInstanceOf(InvalidExamSubmissionException.class)
+                .hasMessageContaining("belongs to student 42");
+        verifyNoInteractions(examEventPublisher);
     }
 }

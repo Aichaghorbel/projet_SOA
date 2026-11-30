@@ -1,25 +1,29 @@
-import { Component, OnInit } from '@angular/core';
+import { Component } from '@angular/core';
 import { Router } from '@angular/router';
-import { MockDataService } from '../../core/services/mock-data.service';
-import { UserRole } from '../../core/models';
+import { AuthService } from '../../core/services/auth.service';
 
 @Component({
   selector: 'app-sidebar',
   templateUrl: './sidebar.component.html',
   styleUrls: ['./sidebar.component.css']
 })
-export class SidebarComponent implements OnInit {
-  currentRole: UserRole = 'student';
+export class SidebarComponent {
+  constructor(public authService: AuthService, public router: Router) {}
 
-  constructor(public mockService: MockDataService, public router: Router) {}
-
-  ngOnInit(): void {
-    this.mockService.currentRole$.subscribe(role => {
-      this.currentRole = role;
-    });
+  get username(): string {
+    return this.authService.currentUser?.username || 'Utilisateur';
   }
 
-  setRole(role: UserRole): void {
-    this.mockService.setRole(role);
+  get initials(): string {
+    return this.username.slice(0, 2).toUpperCase();
+  }
+
+  get roleLabel(): string {
+    return this.authService.roleLabel;
+  }
+
+  get rolesLabel(): string {
+    const roles = this.authService.currentUser?.roles ?? [];
+    return roles.length > 0 ? roles.join(' · ') : this.roleLabel;
   }
 }

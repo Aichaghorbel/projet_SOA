@@ -6,6 +6,25 @@ spring:
     name: api-gateway
   cloud:
     gateway:
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins:
+              - "http://localhost:4200"
+              - "http://127.0.0.1:4200"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - PATCH
+              - DELETE
+              - OPTIONS
+            allowedHeaders: "*"
+            allowCredentials: true
+      # Filet de sécurité : si un service aval ajoutait malgré tout un header CORS,
+      # on ne garde que la valeur positionnée par la gateway (origin explicite).
+      default-filters:
+        - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_FIRST
       routes:
         # ========================================================
         # 1. SERVICE D'AUTHENTIFICATION (REST)
@@ -16,10 +35,32 @@ spring:
             - Path=/auth/**
 
         # ========================================================
-        # 2. SERVICE ACADÉMIQUE REST (Point d'entrée métier)
+        # 2. SERVICE NOTIFICATIONS (Kafka Consumer + SSE)
+        # ========================================================
+        - id: notification-service
+          uri: ${NOTIFICATION_SERVICE_URL:http://localhost:8086}
+          predicates:
+            - Path=/api/notifications/**
+          filters:
+            - PreserveHostHeader
+
+        # ========================================================
+        # 3. SERVICE ANALYTICS (Kafka Consumer + SSE)
+        # ========================================================
+        - id: analytics-service
+          uri: ${ANALYTICS_SERVICE_URL:http://localhost:8087}
+          predicates:
+            - Path=/api/analytics/**
+          filters:
+            - PreserveHostHeader
+
+        # ========================================================
+        # 4. SERVICE ACADÉMIQUE REST (SEUL point d'entrée applicatif)
         # Il orchestre en interne les appels vers :
         #   - SOAP : University Administration (éligibilité, certifications)
-        #   - gRPC : Smart Space & Exam (salles, examens)
+        #   - gRPC binaire : Smart Space (salles, réservations, examens, correction)
+        #   - Kafka : student.created / exam.graded
+        # La Gateway ne parle ni gRPC ni SOAP : /api/** arrive toujours ici.
         # ========================================================
         - id: academic-service
           uri: ${ACADEMIC_SERVICE_URL:http://localhost:8081}
@@ -27,6 +68,33 @@ spring:
             - Path=/api/**,/swagger-ui.html,/swagger-ui/**,/v3/api-docs/**
           filters:
             - PreserveHostHeader
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+  tracing:
+    sampling:
+      probability: 1.0
+  # Spring Boot 3.3 native OTLP exporter configuration (the custom `otel:` block
+  # below is kept only for documentation/environment compatibility).
+  otlp:
+    tracing:
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318/v1/traces}
+      protocol: ${OTEL_EXPORTER_OTLP_PROTOCOL:http/protobuf}
+
+otel:
+  exporter:
+    otlp:
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318/v1/traces}
+      protocol: http/protobuf
+  resource:
+    attributes:
+      service.name: ${spring.application.name}
 
 # Même secret que auth-service (variable JWT_SECRET dans .env)
 jwt:

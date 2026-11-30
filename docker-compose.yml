@@ -1,13 +1,46 @@
 services:
   # ========================================================
-  # 1. SERVICE SOAP : University Administration
+  # 1. SERVICE SOAP : University Administration + PostgreSQL
   # ========================================================
+  postgres-admin:
+    image: postgres:16-alpine
+    container_name: educampus-postgres-admin
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: administration_db
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin
+    ports:
+      - "5434:5432"
+    volumes:
+      - admin_data:/var/lib/postgresql/data
+      - ./db/init-admin.sql:/docker-entrypoint-initdb.d/01-init-admin.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d administration_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
   soap-university-administration:
     build:
       context: ./projet_SOA-feature-admin-data-model/university-administration
       dockerfile: Dockerfile
     container_name: educampus-soap-admin
     restart: unless-stopped
+    depends_on:
+      postgres-admin:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: 8083
+      DB_URL: jdbc:postgresql://postgres-admin:5432/administration_db
+      DB_USER: admin
+      DB_PASSWORD: admin
+      ADMIN_DB_ENABLED: "true"
+      ADMIN_KAFKA_ENABLED: "true"
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
     ports:
       - "8083:8083"
 
@@ -42,12 +75,26 @@ services:
     depends_on:
       postgres-academic:
         condition: service_healthy
+      soap-university-administration:
+        condition: service_started
+      grpc-smartspace-service:
+        condition: service_started
+      kafka:
+        condition: service_healthy
     environment:
       DB_URL: jdbc:postgresql://postgres-academic:5432/academic_db
       DB_USERNAME: academic
       DB_PASSWORD: academic
       SPRING_PROFILES_ACTIVE: prod
       SERVER_PORT: 8081
+      UNIVERSITY_ADMIN_URL: http://soap-university-administration:8083/ws
+      SMARTSPACE_GRPC_HOST: grpc-smartspace-service
+      SMARTSPACE_GRPC_PORT: 9090
+      SMARTSPACE_GRPC_DEADLINE_MS: 5000
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
+      LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_WS_CLIENT: TRACE
+
     ports:
       - "8081:8081"
 
@@ -83,12 +130,16 @@ services:
     depends_on:
       postgres-smartspace:
         condition: service_healthy
+      kafka:
+        condition: service_healthy
     environment:
       DB_URL: jdbc:postgresql://postgres-smartspace:5432/smartspace_db
       DB_USER: postgres
       DB_PASSWORD: postgres
       PORT: 8082
       GRPC_PORT: 9090
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
     ports:
       - "8082:8082"   # REST Actuator & Web
       - "9090:9090"   # gRPC HTTP/2 Server
@@ -170,11 +221,50 @@ services:
       - "8084:8084"
     environment:
       JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-me-please-32-chars-min}
-      JWT_EXPIRATION_MINUTES: ${JWT_EXPIRATION_MINUTES:-15}
+      JWT_EXPIRATION_MINUTES: ${JWT_EXPIRATION_MINUTES:-480}
       SERVER_PORT: 8084
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
 
   # ========================================================
-  # 7. POINT D'ENTRÉE UNIQUE : API Gateway
+  # 7. NOTIFICATION SERVICE : Kafka Consumer (exam.graded)
+  # ========================================================
+  notification-service:
+    build:
+      context: ./notification-service
+      dockerfile: Dockerfile
+    container_name: educampus-notification-service
+    restart: unless-stopped
+    depends_on:
+      kafka:
+        condition: service_healthy
+    ports:
+      - "8086:8086"
+    environment:
+      SERVER_PORT: 8086
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
+
+  # ========================================================
+  # 7b. ANALYTICS SERVICE : Kafka Consumer (exam.graded)
+  # ========================================================
+  analytics-service:
+    build:
+      context: ./analytics-service
+      dockerfile: Dockerfile
+    container_name: educampus-analytics-service
+    restart: unless-stopped
+    depends_on:
+      kafka:
+        condition: service_healthy
+    ports:
+      - "8087:8087"
+    environment:
+      SERVER_PORT: 8087
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
+
+  # ========================================================
+  # 8. POINT D'ENTRÉE UNIQUE : API Gateway
   # ========================================================
   api-gateway:
     build:
@@ -185,17 +275,39 @@ services:
     depends_on:
       - auth-service
       - rest-academic-service
+      - grpc-smartspace-service
+      - notification-service
+      - analytics-service
     ports:
       - "8085:8085"
     environment:
       GATEWAY_PORT: 8085
       AUTH_SERVICE_URL: http://auth-service:8084
       ACADEMIC_SERVICE_URL: http://rest-academic-service:8081
+      SMARTSPACE_SERVICE_URL: http://grpc-smartspace-service:8082
+      NOTIFICATION_SERVICE_URL: http://notification-service:8086
+      ANALYTICS_SERVICE_URL: http://analytics-service:8087
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
       JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-me-please-32-chars-min}
+
+  # ========================================================
+  # 9. FRONTEND ANGULAR : Interface Utilisateur (Nginx)
+  # ========================================================
+  frontend:
+    build:
+      context: ./frontend/FrontendInterface
+      dockerfile: Dockerfile
+    container_name: educampus-frontend
+    restart: unless-stopped
+    depends_on:
+      - api-gateway
+    ports:
+      - "4200:80"
 
 # ========================================================
 # VOLUMES PERSISTANTS
 # ========================================================
 volumes:
+  admin_data:
   academic_data:
   smartspace_data:

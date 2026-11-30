@@ -25,6 +25,12 @@ public class GlobalExceptionHandler {
         return body(HttpStatus.BAD_REQUEST, "Requête invalide : username et password sont obligatoires", request);
     }
 
+    @ExceptionHandler(UsernameAlreadyExistsException.class)
+    public ResponseEntity<Map<String, Object>> conflict(UsernameAlreadyExistsException ex,
+                                                        HttpServletRequest request) {
+        return body(HttpStatus.CONFLICT, ex.getMessage(), request);
+    }
+
     private ResponseEntity<Map<String, Object>> body(HttpStatus status, String message, HttpServletRequest request) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("timestamp", OffsetDateTime.now().toString());
