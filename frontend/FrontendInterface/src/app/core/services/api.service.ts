@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, NgZone } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
@@ -71,7 +71,7 @@ export class ApiService {
   private readonly notificationsRefreshSubject = new BehaviorSubject<void>(undefined);
   readonly notificationsRefresh$ = this.notificationsRefreshSubject.asObservable();
 
-  constructor(private http: HttpClient, private authService: AuthService) {}
+  constructor(private http: HttpClient, private authService: AuthService, private zone: NgZone) { }
 
   triggerNotificationsRefresh(): void {
     this.notificationsRefreshSubject.next();
@@ -107,17 +107,21 @@ export class ApiService {
       const source = new EventSource(url);
 
       source.addEventListener(eventName, (event: Event) => {
-        try {
-          observer.next(JSON.parse((event as MessageEvent).data) as T);
-        } catch {
-          observer.error(new Error('Données temps réel invalides.'));
-          source.close();
-        }
+        this.zone.run(() => {
+          try {
+            observer.next(JSON.parse((event as MessageEvent).data) as T);
+          } catch {
+            observer.error(new Error('Données temps réel invalides.'));
+            source.close();
+          }
+        });
       });
 
       source.onerror = () => {
-        observer.error(new Error('Connexion temps réel interrompue.'));
-        source.close();
+        this.zone.run(() => {
+          observer.error(new Error('Connexion temps réel interrompue.'));
+          source.close();
+        });
       };
 
       return () => source.close();
@@ -159,6 +163,15 @@ export class ApiService {
     level: number;
   }): Observable<any> {
     return this.http.post<any>(`${this.gatewayUrl}/api/v1/students`, payload);
+  }
+
+  /** Crée un compte dans auth-service sans remplacer le JWT de l'admin courant. */
+  registerUserAccount(username: string, password: string, roles: string[] = ['STUDENT']): Observable<any> {
+    return this.http.post<any>(`${this.gatewayUrl}/auth/register`, { username, password, roles });
+  }
+
+  deleteStudent(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.gatewayUrl}/api/v1/students/${id}`);
   }
 
   getCourses(): Observable<any> {
@@ -313,6 +326,18 @@ export class ApiService {
 
   getRooms(): Observable<any[]> {
     return this.http.get<any[]>(`${this.gatewayUrl}/api/rooms`);
+  }
+
+  createRoom(payload: { name: string; capacity: number; location: string }): Observable<any> {
+    return this.http.post<any>(`${this.gatewayUrl}/api/rooms`, payload);
+  }
+
+  updateRoom(id: number, payload: { name: string; capacity: number; location: string }): Observable<any> {
+    return this.http.put<any>(`${this.gatewayUrl}/api/rooms/${id}`, payload);
+  }
+
+  deleteRoom(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.gatewayUrl}/api/rooms/${id}`);
   }
 
   getReservations(): Observable<any[]> {

@@ -279,3 +279,33 @@
     grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
   }
 }
+
+/* Official IIT Printable Sheet (Student Preview Modal) */
+.official-sheet-student { color: #1e293b; font-family: var(--font-sans); }
+.sheet-top-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; gap: 1rem; }
+.tun-rep { font-size: 0.8rem; font-weight: 800; letter-spacing: 0.04em; }
+.tun-min { font-size: 0.68rem; color: var(--text-muted); line-height: 1.3; }
+.univ-heading { font-size: 0.75rem; font-weight: 700; color: var(--iit-navy); margin-top: 2px; }
+.sheet-logo-img { height: 50px; width: auto; }
+.sheet-right { text-align: right; }
+.ref-title { font-size: 0.65rem; color: var(--text-muted); font-weight: 700; }
+.ref-code { font-size: 0.8rem; font-weight: 800; color: var(--iit-navy); }
+.ref-year { font-size: 0.7rem; color: var(--text-muted); }
+.gold-line-separator { height: 2px; background: linear-gradient(to right, var(--iit-navy), var(--iit-gold), var(--iit-navy)); margin-bottom: 1.5rem; }
+.sheet-title-center { text-align: center; margin-bottom: 1.5rem; }
+.sheet-title-center h2 { font-size: 1.4rem; font-weight: 800; letter-spacing: 0.05em; color: var(--iit-navy-dark); }
+.sheet-sub { font-size: 0.7rem; font-weight: 700; color: var(--text-muted); letter-spacing: 0.1em; }
+.sheet-text-content { font-size: 0.88rem; line-height: 1.65; }
+.student-highlight-box { background: var(--bg-app); border-left: 3px solid var(--iit-navy); padding: 0.9rem 1.2rem; display: flex; flex-direction: column; gap: 0.3rem; }
+.sh-item { display: flex; gap: 0.85rem; }
+.sh-k { width: 170px; color: var(--text-muted); font-size: 0.84rem; }
+.sh-v { color: var(--text-primary); font-size: 0.88rem; }
+.sheet-bottom-signature { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 2rem; }
+.qr-icon { font-size: 2.5rem; color: var(--text-primary); }
+.stamp-signature-area { text-align: center; width: 220px; }
+.date-mention { font-size: 0.78rem; color: var(--text-secondary); }
+.director-mention { font-size: 0.82rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.6rem; }
+.circular-rubber-stamp { width: 88px; height: 88px; border: 2px dashed #dc2626; border-radius: 50%; margin: 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #dc2626; transform: rotate(-10deg); opacity: 0.85; }
+.stamp-txt { font-size: 0.4rem; font-weight: 800; text-align: center; }
+.stamp-core { font-size: 0.46rem; font-weight: 800; margin-top: 2px; }
+.signature-drawing { margin-top: 0.4rem; font-family: 'Brush Script MT', cursive; font-size: 1.25rem; color: var(--iit-navy); }

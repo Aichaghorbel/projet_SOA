@@ -69,6 +69,36 @@
   border: 1px solid var(--border);
 }
 
+.avatar-initials {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--iit-navy-light);
+  color: var(--iit-navy);
+  border: 1px solid #c7d9fc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.avatar-initials-lg {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: var(--iit-navy);
+  color: #ffffff;
+  border: 2px solid var(--iit-gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
 .cell-primary-text {
   font-weight: 600;
   color: var(--text-primary);

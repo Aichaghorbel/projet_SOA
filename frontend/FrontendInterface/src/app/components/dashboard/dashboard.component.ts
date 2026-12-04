@@ -49,6 +49,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   private readonly destroy$ = new Subject<void>();
   private readonly reconnect$ = new BehaviorSubject<void>(undefined);
+  private readonly seenNotificationIds = new Set<string>();
 
   constructor(private apiService: ApiService, public authService: AuthService) { }
 
@@ -95,7 +96,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
           courses: this.apiService.getCourses().pipe(catchError(() => of(null))),
           myEnrollments: this.apiService.getEnrollments(studentId).pipe(catchError(() => of(null))),
           rooms: this.apiService.getRooms().pipe(catchError(() => of(null))),
-          notifications: this.apiService.getNotifications(6).pipe(catchError(() => of(null))),
+          notifications: this.apiService.getNotifications(50).pipe(catchError(() => of(null))),
           analytics: this.apiService.getAnalyticsSummary().pipe(catchError(() => of(null)))
         }).pipe(takeUntil(this.destroy$)).subscribe(results => {
           this.loading = false;
@@ -105,10 +106,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
           this.courses = this.mapCourses(results.courses);
           this.myEnrollments = this.list(results.myEnrollments);
           this.rooms = this.mapRooms(results.rooms);
-          this.recentActivities = this.mapActivities(results.notifications);
-          if (results.analytics) {
-            this.analytics = results.analytics as AnalyticsSummary;
-          }
+          this.applyInitialKafkaState(results.notifications, results.analytics as AnalyticsSummary | null);
         });
       });
     } else {
@@ -116,7 +114,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
         students: this.apiService.getStudents().pipe(catchError(() => of(null))),
         courses: this.apiService.getCourses().pipe(catchError(() => of(null))),
         rooms: this.apiService.getRooms().pipe(catchError(() => of(null))),
-        notifications: this.apiService.getNotifications(6).pipe(catchError(() => of(null))),
+        notifications: this.apiService.getNotifications(50).pipe(catchError(() => of(null))),
         analytics: this.apiService.getAnalyticsSummary().pipe(catchError(() => of(null)))
       }).pipe(takeUntil(this.destroy$)).subscribe(results => {
         this.loading = false;
@@ -130,11 +128,33 @@ export class DashboardComponent implements OnInit, OnDestroy {
         this.students = this.mapStudents(results.students);
         this.courses = this.mapCourses(results.courses);
         this.rooms = this.mapRooms(results.rooms);
-        this.recentActivities = this.mapActivities(results.notifications);
-        if (results.analytics) {
-          this.analytics = results.analytics as AnalyticsSummary;
-        }
+        this.applyInitialKafkaState(results.notifications, results.analytics as AnalyticsSummary | null);
       });
+    }
+  }
+
+  private applyInitialKafkaState(notificationsResp: unknown, analytics: AnalyticsSummary | null): void {
+    const notifItems = this.list(notificationsResp) as NotificationItem[];
+    this.recentActivities = this.mapActivities(notifItems.slice(0, 6));
+    notifItems.forEach(n => {
+      if (n.id) {
+        this.seenNotificationIds.add(n.id);
+      }
+    });
+
+    if (analytics) {
+      this.analytics = analytics;
+    }
+
+    const totalFromKafka = Math.max(this.seenNotificationIds.size, notifItems.length, analytics?.totalSubmissions ?? 0);
+    if (totalFromKafka > this.liveEventCount) {
+      this.liveEventCount = totalFromKafka;
+    }
+
+    const latestTs = notifItems[0]?.receivedAt
+      || ((analytics && analytics.totalSubmissions > 0) ? analytics.lastUpdatedAt : null);
+    if (latestTs) {
+      this.lastKafkaUpdate = new Date(latestTs).toLocaleTimeString('fr-FR');
     }
   }
 
@@ -178,8 +198,15 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   private onNotification(item: NotificationItem): void {
     this.kafkaError = null;
-    this.liveEventCount++;
-    this.lastKafkaUpdate = new Date().toLocaleTimeString('fr-FR');
+    if (!item.id || !this.seenNotificationIds.has(item.id)) {
+      if (item.id) {
+        this.seenNotificationIds.add(item.id);
+      }
+      this.liveEventCount++;
+    }
+    this.lastKafkaUpdate = item.receivedAt
+      ? new Date(item.receivedAt).toLocaleTimeString('fr-FR')
+      : new Date().toLocaleTimeString('fr-FR');
     const activity: RecentActivity = {
       time: item.receivedAt
         ? new Date(item.receivedAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })

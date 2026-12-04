@@ -25,6 +25,8 @@ export class PortalComponent implements OnInit, OnDestroy {
   /** Identité étudiante réelle (JWT -> /students/me) pour la demande d'attestation. */
   myStudentId: number | null = null;
   myStudentNumber: string | null = null;
+  myStudentProfile: any = null;
+  selectedCert: OfficialCertificateRequest | null = null;
   eligibility: any = null;
   eligibilityError: string | null = null;
   certType = 'ENROLLMENT_CERTIFICATE';
@@ -62,6 +64,83 @@ export class PortalComponent implements OnInit, OnDestroy {
     return roles.length > 0 ? roles.join(' · ') : this.authService.roleLabel;
   }
 
+  scrollToDocuments(): void {
+    document.getElementById('mes-documents')?.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  openCertPreview(cert: OfficialCertificateRequest): void {
+    if (!this.isCertApproved(cert)) {
+      return;
+    }
+    this.selectedCert = cert;
+  }
+
+  getCertDecision(cert: OfficialCertificateRequest): 'APPROVED' | 'REJECTED' | 'PENDING' {
+    try {
+      const map = JSON.parse(localStorage.getItem('educampus_cert_decisions') || '{}');
+      return map[cert.referenceNumber || cert.id] || 'PENDING';
+    } catch {
+      return 'PENDING';
+    }
+  }
+
+  isCertApproved(cert: OfficialCertificateRequest): boolean {
+    return this.getCertDecision(cert) === 'APPROVED';
+  }
+
+  isCertRejected(cert: OfficialCertificateRequest): boolean {
+    return this.getCertDecision(cert) === 'REJECTED';
+  }
+
+  certStatusLabel(cert: OfficialCertificateRequest): string {
+    const d = this.getCertDecision(cert);
+    if (d === 'APPROVED') return 'Validée';
+    if (d === 'REJECTED') return 'Refusée';
+    return 'En attente Admin';
+  }
+
+  closeCertPreview(): void {
+    this.selectedCert = null;
+  }
+
+  printCert(): void {
+    window.print();
+  }
+
+  get isSelectedCertTranscript(): boolean {
+    const t = (this.selectedCert?.documentType || '').toLowerCase();
+    return t.includes('relevé') || t.includes('releve') || t.includes('transcript');
+  }
+
+  get isSelectedCertSuccess(): boolean {
+    const t = (this.selectedCert?.documentType || '').toLowerCase();
+    return t.includes('réussite') || t.includes('reussite') || t.includes('diplôme') || t.includes('diplome');
+  }
+
+  get myAverage(): number | null {
+    if (!this.grades.length) return null;
+    const sum = this.grades.reduce((acc, g) => acc + Number(g.finalScore ?? 0), 0);
+    return Math.round((sum / this.grades.length) * 100) / 100;
+  }
+
+  get myFormattedLevel(): string {
+    const n = Number(this.myStudentProfile?.level);
+    if (!Number.isFinite(n) || n <= 0) return '—';
+    return n === 1 ? '1ère Année Ingénieur' : `${n}ème Année Ingénieur`;
+  }
+
+  get myDisplayName(): string {
+    if (this.myStudentProfile) {
+      const full = `${this.myStudentProfile.firstName || ''} ${this.myStudentProfile.lastName || ''}`.trim();
+      if (full) return full;
+    }
+    return this.username;
+  }
+
+  get todayFormatted(): string {
+    return new Date().toLocaleDateString('fr-FR');
+  }
+
   load(): void {
     this.loading = true;
     this.error = null;
@@ -75,6 +154,7 @@ export class PortalComponent implements OnInit, OnDestroy {
     profile$.pipe(
       switchMap(profile => {
         const student: any = profile;
+        this.myStudentProfile = student;
         this.myStudentId = student?.id ?? null;
         this.myStudentNumber = student?.studentNumber
           ?? this.authService.currentUser?.studentNumber ?? null;

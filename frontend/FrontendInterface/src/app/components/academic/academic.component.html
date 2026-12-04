@@ -76,9 +76,7 @@
       <div class="filter-select-box">
         <select [(ngModel)]="selectedBranch" class="form-control">
           <option value="ALL">Toutes les Filières</option>
-          <option value="Génie Informatique">Génie Informatique (GI)</option>
-          <option value="Télécoms">Télécoms & Réseaux (TR)</option>
-          <option value="Mécatronique">Mécatronique & Robotique</option>
+          <option *ngFor="let branch of availableBranches" [value]="branch">{{ branch }}</option>
         </select>
       </div>
     </div>
@@ -89,7 +87,7 @@
         <thead>
           <tr>
             <th>Étudiant</th>
-            <th>Matricule & CIN</th>
+            <th>Matricule</th>
             <th>Filière & Niveau</th>
             <th>Crédits ECTS</th>
             <th>Moyenne</th>
@@ -101,7 +99,8 @@
           <tr *ngFor="let s of filteredStudents">
             <td>
               <div class="user-cell">
-                <img [src]="s.photoUrl" [alt]="s.firstName" class="avatar-user">
+                <img *ngIf="s.photoUrl" [src]="s.photoUrl" [alt]="s.firstName" class="avatar-user">
+                <div *ngIf="!s.photoUrl" class="avatar-initials">{{ getInitials(s) }}</div>
                 <div>
                   <div class="cell-primary-text">{{ s.firstName }} {{ s.lastName }}</div>
                   <div class="cell-sub-text">{{ s.email }}</div>
@@ -110,26 +109,34 @@
             </td>
             <td>
               <span class="font-mono text-bold text-navy">{{ s.matricule }}</span>
-              <div class="cell-sub-text">CIN: {{ s.cin }}</div>
+              <div class="cell-sub-text" *ngIf="s.phone && s.phone !== '—'">{{ s.phone }}</div>
             </td>
             <td>
               <div class="cell-primary-text">{{ s.branch }}</div>
               <div class="cell-sub-text">{{ s.level }}</div>
             </td>
             <td>
-              <span class="cell-primary-text">{{ s.creditsAcquired }}</span> / 120
+              <span class="cell-primary-text">{{ s.creditsAcquired }}</span> ECTS
             </td>
             <td>
-              <span class="score-badge" [class.high]="s.gpa >= 16">{{ s.gpa }} / 20</span>
+              <span class="score-badge" *ngIf="s.gpa >= 0" [class.high]="s.gpa >= 14">{{ s.gpa | number:'1.1-2' }} / 20</span>
+              <span class="cell-sub-text" *ngIf="s.gpa < 0">—</span>
             </td>
             <td>
               <span class="status-chip" [class.success]="s.eligibilityStatus === 'VALIDE'" [class.warning]="s.eligibilityStatus === 'EN_ATTENTE'">
                 {{ s.eligibilityStatus === 'VALIDE' ? 'Inscrit & Conforme' : 'En Attente' }}
               </span>
             </td>
-            <td class="text-right">
+            <td class="text-right" style="white-space: nowrap;">
               <button class="btn btn-secondary btn-sm" (click)="viewStudent(s)">
                 <i class="fa-solid fa-address-card"></i> Détails
+              </button>
+              <button *ngIf="canManageStudents"
+                      class="btn btn-secondary btn-sm"
+                      style="margin-left: 6px; color: #b91c1c; border-color: #fecaca;"
+                      [disabled]="deletingStudentId === +s.id"
+                      (click)="deleteStudent(s)">
+                <i class="fa-solid fa-trash"></i> Supprimer
               </button>
             </td>
           </tr>
@@ -259,10 +266,7 @@
           <tr>
             <th>Étudiant</th>
             <th>Matière</th>
-            <th>Examen</th>
-            <th>DS</th>
-            <th>TP</th>
-            <th>Moyenne Finale</th>
+            <th>Note Examen</th>
             <th>Statut</th>
             <th>Session</th>
           </tr>
@@ -277,19 +281,16 @@
               <div class="cell-primary-text">{{ g.courseTitle }}</div>
               <div class="cell-sub-text">{{ g.courseCode }}</div>
             </td>
-            <td><strong>{{ g.examScore }}</strong> / 20</td>
-            <td>{{ g.dsScore }} / 20</td>
-            <td>{{ g.tpScore ? g.tpScore + ' / 20' : '-' }}</td>
             <td>
-              <span class="final-score-badge">{{ g.finalScore }} / 20</span>
+              <span class="final-score-badge">{{ g.examScore }} / 20</span>
             </td>
             <td>
-              <span class="status-chip success">{{ g.status }}</span>
+              <span class="status-chip" [class.success]="g.status === 'Admis'" [class.warning]="g.status !== 'Admis'">{{ g.status }}</span>
             </td>
             <td>{{ g.session }}</td>
           </tr>
           <tr *ngIf="grades.length === 0">
-            <td colspan="8" class="text-center text-muted">Aucun résultat publié pour le moment.</td>
+            <td colspan="5" class="text-center text-muted">Aucun résultat publié pour le moment.</td>
           </tr>
         </tbody>
       </table>
@@ -348,6 +349,11 @@
             </select>
           </div>
         </div>
+
+        <div class="form-group mt-3">
+          <label class="form-label">Mot de passe du compte étudiant (optionnel, min. 6 caractères)</label>
+          <input type="password" [(ngModel)]="newStudentPassword" placeholder="Ex: etudiant123 (identifiant = numéro étudiant)" class="form-control">
+        </div>
       </div>
       <div class="modal-footer">
         <button class="btn btn-secondary" (click)="closeAddStudent()">Annuler</button>
@@ -370,7 +376,8 @@
       </div>
       <div class="modal-body" *ngIf="selectedStudentForDetail">
         <div class="profile-summary">
-          <img [src]="selectedStudentForDetail.photoUrl" class="avatar-lg" alt="Avatar">
+          <img *ngIf="selectedStudentForDetail.photoUrl" [src]="selectedStudentForDetail.photoUrl" class="avatar-lg" alt="Avatar">
+          <div *ngIf="!selectedStudentForDetail.photoUrl" class="avatar-initials-lg">{{ getInitials(selectedStudentForDetail) }}</div>
           <div>
             <h3>{{ selectedStudentForDetail.firstName }} {{ selectedStudentForDetail.lastName }}</h3>
             <span class="matricule-tag">{{ selectedStudentForDetail.matricule }}</span>

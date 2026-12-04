@@ -39,9 +39,11 @@ export class AcademicComponent implements OnInit, OnDestroy {
     matricule: '', firstName: '', lastName: '', cin: '', email: '', phone: '',
     branch: 'Génie Informatique (GI)', level: '3ème Année Ingénieur'
   };
+  newStudentPassword = '';
 
   /** Une seule écriture à la fois : évite les doubles inscriptions / suppressions. */
   savingStudent = false;
+  deletingStudentId: number | null = null;
   savingCourse = false;
   deletingCourseId: number | null = null;
   enrollmentCourseBusyId: number | null = null;
@@ -83,7 +85,7 @@ export class AcademicComponent implements OnInit, OnDestroy {
   }
 
   get canManageCourses(): boolean {
-    return this.authService.hasRole('ADMIN', 'TEACHER');
+    return this.authService.role === 'teacher';
   }
 
   loadAcademicData(): void {
@@ -129,8 +131,8 @@ export class AcademicComponent implements OnInit, OnDestroy {
 
       this.myEnrollments = this.list(results.myEnrollments);
       this.allEnrollments = this.list(results.allEnrollments);
-      this.students = this.mapStudents(results.students);
       this.courses = this.mapCourses(results.courses);
+      this.students = this.mapStudents(results.students, this.courses, this.allEnrollments, this.list(results.results));
       this.grades = this.mapGrades(results.results);
       this.timetable = this.buildTimetable(this.courses);
     });
@@ -149,23 +151,81 @@ export class AcademicComponent implements OnInit, OnDestroy {
     return [];
   }
 
-  private mapStudents(response: unknown): Student[] {
-    return this.list(response).map((st: any) => ({
-      id: String(st.id ?? ''),
-      matricule: st.studentNumber || '—',
-      cin: st.studentNumber || '—',
-      firstName: st.firstName || '',
-      lastName: st.lastName || '',
-      email: st.email || '',
-      phone: st.phone || '—',
-      branch: st.program || 'Non renseignée',
-      level: st.level ? `${st.level}ème Année Ingénieur` : '—',
-      status: 'Inscrit',
-      gpa: Number(st.gpa ?? 0),
-      creditsAcquired: Number(st.creditsAcquired ?? 0),
-      eligibilityStatus: 'VALIDE',
-      photoUrl: ''
-    }));
+  private mapStudents(
+    response: unknown,
+    courses: Course[],
+    enrollments: any[],
+    rawResults: any[]
+  ): Student[] {
+    const courseCreditsById = new Map<number, number>();
+    courses.forEach(c => courseCreditsById.set(Number(c.id), Number(c.credits ?? 0)));
+
+    return this.list(response).map((st: any) => {
+      const studentId = Number(st.id);
+      const studentNum = (st.studentNumber || '').toLowerCase();
+
+      // Crédits ECTS réels = somme des crédits des cours avec inscription CONFIRMED
+      const studentEnrollments = enrollments.filter(
+        e => Number(e.studentId) === studentId && String(e.status || '').toUpperCase() === 'CONFIRMED'
+      );
+      const computedCredits = studentEnrollments.reduce(
+        (sum, e) => sum + (courseCreditsById.get(Number(e.courseId)) ?? 0),
+        0
+      );
+
+      // Moyenne réelle = moyenne des résultats enregistrés pour cet étudiant (via enrollmentId ou studentId)
+      const allStudentEnrollmentIds = new Set(
+        enrollments.filter(e => Number(e.studentId) === studentId).map(e => Number(e.id))
+      );
+      const studentResults = rawResults.filter(
+        r => Number(r.studentId) === studentId
+          || allStudentEnrollmentIds.has(Number(r.enrollmentId))
+          || (studentNum && String(r.studentNumber || r.matricule || '').toLowerCase() === studentNum)
+      );
+      const computedGpa = studentResults.length > 0
+        ? Math.round(
+            (studentResults.reduce((sum, r) => sum + Number(r.grade ?? 0), 0) / studentResults.length) * 100
+          ) / 100
+        : -1;
+
+      const lvl = Number(st.level);
+      const levelLabel = st.level
+        ? (lvl === 1 ? '1ère Année Ingénieur' : `${st.level}ème Année Ingénieur`)
+        : '—';
+
+      return {
+        id: String(st.id ?? ''),
+        matricule: st.studentNumber || '—',
+        cin: st.studentNumber || '—',
+        firstName: st.firstName || '',
+        lastName: st.lastName || '',
+        email: st.email || '',
+        phone: st.phone || '—',
+        branch: st.program || 'Non renseignée',
+        level: levelLabel,
+        status: 'Inscrit',
+        gpa: st.gpa != null ? Number(st.gpa) : computedGpa,
+        creditsAcquired: st.creditsAcquired != null ? Number(st.creditsAcquired) : computedCredits,
+        eligibilityStatus: 'VALIDE',
+        photoUrl: st.photoUrl || ''
+      };
+    });
+  }
+
+  get availableBranches(): string[] {
+    const set = new Set<string>();
+    this.students.forEach(s => {
+      if (s.branch && s.branch !== 'Non renseignée') {
+        set.add(s.branch);
+      }
+    });
+    return Array.from(set).sort();
+  }
+
+  getInitials(s: Student): string {
+    const first = (s.firstName || '').trim().charAt(0);
+    const last = (s.lastName || '').trim().charAt(0);
+    return (first + last).toUpperCase() || '?';
   }
 
   private mapCourses(response: unknown): Course[] {
@@ -200,12 +260,22 @@ export class AcademicComponent implements OnInit, OnDestroy {
   private mapGrades(response: unknown): GradeRecord[] {
     return this.list(response).map((r: any) => {
       const score = Number(r.grade ?? 0);
+      const enrollment = this.allEnrollments.find(e => Number(e.id) === Number(r.enrollmentId))
+        || this.myEnrollments.find(e => Number(e.id) === Number(r.enrollmentId));
+      const resolvedStudentId = r.studentId ?? enrollment?.studentId;
+      const matchedStudent = this.students.find(s => Number(s.id) === Number(resolvedStudentId));
+      const studentName = r.studentName
+        || (matchedStudent ? `${matchedStudent.firstName} ${matchedStudent.lastName}`.trim() : 'Étudiant');
+      const matricule = r.matricule || r.studentNumber || matchedStudent?.matricule || '';
+      const matchedCourse = enrollment
+        ? this.courses.find(c => Number(c.id) === Number(enrollment.courseId))
+        : undefined;
       return {
         id: String(r.id ?? ''),
-        studentName: r.studentName || 'Étudiant',
-        matricule: r.matricule || r.studentNumber || '',
-        courseCode: `EXAM-${r.examId ?? r.id ?? ''}`,
-        courseTitle: r.comment || r.courseTitle || `Évaluation (${r.source || 'AUTO'})`,
+        studentName,
+        matricule,
+        courseCode: matchedCourse?.code || `EXAM-${r.examId ?? r.id ?? ''}`,
+        courseTitle: matchedCourse?.title || r.comment || r.courseTitle || `Évaluation (${r.source || 'AUTO'})`,
         examScore: score,
         dsScore: 0,
         finalScore: score,
@@ -317,6 +387,26 @@ export class AcademicComponent implements OnInit, OnDestroy {
     this.showAddStudentModal = false;
   }
 
+  deleteStudent(student: Student): void {
+    const id = Number(student.id);
+    if (!id || this.deletingStudentId === id) return;
+    if (!confirm(`Supprimer définitivement l'étudiant "${student.firstName} ${student.lastName}" (${student.matricule}) ?`)) {
+      return;
+    }
+    this.deletingStudentId = id;
+    this.apiService.deleteStudent(id).subscribe({
+      next: () => {
+        this.deletingStudentId = null;
+        this.showToast(`Étudiant ${student.firstName} ${student.lastName} supprimé.`);
+        this.loadAcademicData();
+      },
+      error: error => {
+        this.deletingStudentId = null;
+        this.showToast(this.readError(error, 'Impossible de supprimer cet étudiant (il possède peut-être des inscriptions ou résultats).'));
+      }
+    });
+  }
+
   saveStudent(): void {
     if (this.savingStudent) return;
     const d = this.newStudentData;
@@ -349,17 +439,35 @@ export class AcademicComponent implements OnInit, OnDestroy {
       program: d.branch,
       level: Number.isFinite(level) && level >= 1 && level <= 5 ? level : 3
     };
+    const password = this.newStudentPassword.trim();
+    if (password && password.length < 6) {
+      this.showToast('Le mot de passe doit contenir au moins 6 caractères.');
+      return;
+    }
     this.savingStudent = true;
     this.apiService.createStudent(payload).subscribe({
       next: () => {
-        this.savingStudent = false;
-        this.showToast('Étudiant inscrit via Academic Service (PostgreSQL).');
-        this.newStudentData = {
-          matricule: '', firstName: '', lastName: '', cin: '', email: '', phone: '',
-          branch: 'Génie Informatique (GI)', level: '3ème Année Ingénieur'
+        const finish = (msg: string) => {
+          this.savingStudent = false;
+          this.showToast(msg);
+          this.newStudentData = {
+            matricule: '', firstName: '', lastName: '', cin: '', email: '', phone: '',
+            branch: 'Génie Informatique (GI)', level: '3ème Année Ingénieur'
+          };
+          this.newStudentPassword = '';
+          this.showAddStudentModal = false;
+          this.loadAcademicData();
         };
-        this.showAddStudentModal = false;
-        this.loadAcademicData();
+
+        if (password) {
+          const loginUsername = studentNumber.toLowerCase();
+          this.apiService.registerUserAccount(loginUsername, password, ['STUDENT']).subscribe({
+            next: () => finish(`Étudiant inscrit et compte créé (identifiant : ${loginUsername}).`),
+            error: () => finish('Étudiant inscrit (le compte de connexion existait déjà ou n\'a pas pu être créé).')
+          });
+        } else {
+          finish('Étudiant inscrit via Academic Service (PostgreSQL).');
+        }
       },
       error: error => {
         this.savingStudent = false;

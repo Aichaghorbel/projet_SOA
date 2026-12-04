@@ -88,6 +88,13 @@ export class AdministrationComponent implements OnInit, OnDestroy {
       this.certificates = this.mapCertificates(results.certificates);
       this.enrollments = this.list(results.enrollments);
       this.results = this.list(results.results);
+      if (!this.newRequestForm.studentCin && this.students.length > 0) {
+        this.newRequestForm.studentCin = this.students[0].cin || this.students[0].matricule;
+      }
+      if (!this.searchQuery && this.students.length > 0 && !this.verificationReport) {
+        this.searchQuery = this.students[0].matricule;
+        this.runEligibilityCheck(this.searchQuery);
+      }
       if (!this.resultForm.enrollmentId && this.enrollments.length) {
         this.resultForm.enrollmentId = Number(this.enrollments[0].id);
       }
@@ -141,15 +148,19 @@ export class AdministrationComponent implements OnInit, OnDestroy {
 
   private mapCertificates(response: unknown): OfficialCertificateRequest[] {
     return this.list(response).map((item: any) => {
+      const matched = this.students.find(
+        s => String(s.id) === String(item.studentId)
+          || (item.studentNumber && s.matricule.toLowerCase() === String(item.studentNumber).toLowerCase())
+      );
       const mapped: any = {
         id: String(item.id ?? ''),
         referenceNumber: item.referenceNumber || String(item.requestId ?? item.id ?? ''),
         studentId: String(item.studentId ?? ''),
-        studentName: item.studentName || 'Étudiant',
-        studentCin: item.studentCin || '',
-        matricule: item.matricule || item.studentNumber || '',
-        branch: item.branch || item.program || '',
-        level: String(item.level ?? ''),
+        studentName: item.studentName || (matched ? `${matched.firstName} ${matched.lastName}`.trim() : 'Étudiant'),
+        studentCin: item.studentCin || matched?.cin || '',
+        matricule: item.matricule || item.studentNumber || matched?.matricule || '',
+        branch: item.branch || item.program || matched?.branch || '',
+        level: String(item.level ?? matched?.level ?? ''),
         documentType: item.documentType || this.certificationTypeLabel(item.certificationType),
         dateRequested: item.dateRequested || item.createdAt || '',
         status: item.status || 'EN ATTENTE',
@@ -227,7 +238,89 @@ export class AdministrationComponent implements OnInit, OnDestroy {
     this.activeTab = 'preview-doc';
   }
 
+  private readonly DECISIONS_KEY = 'educampus_cert_decisions';
+
+  private readDecisions(): Record<string, 'APPROVED' | 'REJECTED'> {
+    try {
+      return JSON.parse(localStorage.getItem(this.DECISIONS_KEY) || '{}');
+    } catch {
+      return {};
+    }
+  }
+
+  getDecision(cert: OfficialCertificateRequest): 'APPROVED' | 'REJECTED' | 'PENDING' {
+    const map = this.readDecisions();
+    const key = cert.referenceNumber || cert.id;
+    return map[key] || 'PENDING';
+  }
+
+  approveCertificate(cert: OfficialCertificateRequest): void {
+    const map = this.readDecisions();
+    map[cert.referenceNumber || cert.id] = 'APPROVED';
+    localStorage.setItem(this.DECISIONS_KEY, JSON.stringify(map));
+    this.showToast(`Demande ${cert.referenceNumber} acceptée : le document est maintenant visible par l'étudiant.`);
+  }
+
+  rejectCertificate(cert: OfficialCertificateRequest): void {
+    const map = this.readDecisions();
+    map[cert.referenceNumber || cert.id] = 'REJECTED';
+    localStorage.setItem(this.DECISIONS_KEY, JSON.stringify(map));
+    this.showToast(`Demande ${cert.referenceNumber} refusée.`);
+  }
+
+  certStatusLabel(cert: OfficialCertificateRequest): string {
+    const d = this.getDecision(cert);
+    if (d === 'APPROVED') return 'APPROUVÉE';
+    if (d === 'REJECTED') return 'REFUSÉE';
+    return 'EN ATTENTE';
+  }
+
+  get isTranscriptPreview(): boolean {
+    const t = (this.selectedCertificateForPreview?.documentType || '').toLowerCase();
+    return t.includes('relevé') || t.includes('releve') || t.includes('transcript');
+  }
+
+  get isSuccessPreview(): boolean {
+    const t = (this.selectedCertificateForPreview?.documentType || '').toLowerCase();
+    return t.includes('réussite') || t.includes('reussite') || t.includes('diplôme') || t.includes('diplome');
+  }
+
+  get previewStudentResults(): any[] {
+    const cert = this.selectedCertificateForPreview;
+    if (!cert) return [];
+    const targetId = Number(cert.studentId);
+    const targetMat = (cert.matricule || '').toLowerCase();
+    return this.results.filter(r =>
+      (Number.isFinite(targetId) && targetId > 0 && Number(r.studentId) === targetId)
+      || (targetMat && String(r.studentNumber || r.matricule || '').toLowerCase() === targetMat)
+    );
+  }
+
+  get previewStudentAverage(): number | null {
+    const list = this.previewStudentResults;
+    if (list.length === 0) return null;
+    const sum = list.reduce((acc, r) => acc + Number(r.grade ?? 0), 0);
+    return Math.round((sum / list.length) * 100) / 100;
+  }
+
+  get previewDate(): string {
+    const raw = this.selectedCertificateForPreview?.dateRequested;
+    if (!raw) return new Date().toLocaleDateString('fr-FR');
+    const parsed = new Date(raw);
+    return isNaN(parsed.getTime()) ? raw : parsed.toLocaleDateString('fr-FR');
+  }
+
+  formatLevel(lvl: string | undefined): string {
+    if (!lvl) return '—';
+    const n = Number(lvl);
+    if (!Number.isFinite(n) || n <= 0) return lvl;
+    return n === 1 ? '1ère Année Ingénieur' : `${n}ème Année Ingénieur`;
+  }
+
   openNewRequest(): void {
+    if (!this.newRequestForm.studentCin && this.students.length > 0) {
+      this.newRequestForm.studentCin = this.students[0].cin || this.students[0].matricule;
+    }
     this.showNewRequestModal = true;
   }
 
@@ -257,6 +350,7 @@ export class AdministrationComponent implements OnInit, OnDestroy {
         // La fiche affichée est relue depuis le registre réel du service SOAP,
         // jamais fabriquée côté navigateur.
         this.loadData();
+        this.activeTab = 'requests';
         const reference = response?.requestId ?? response?.referenceNumber ?? '—';
         this.showToast(`Demande transmise via SOAP University Admin ! Référence : ${reference} (statut : ${response?.status ?? 'en attente'})`);
       },

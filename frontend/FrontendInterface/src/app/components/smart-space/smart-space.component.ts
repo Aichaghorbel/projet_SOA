@@ -44,6 +44,17 @@ export class SmartSpaceComponent implements OnInit, OnDestroy {
     role: 'Enseignant' as 'Enseignant' | 'Administration' | 'Club Étudiant'
   };
 
+  /** Gestion CRUD des salles (Admin uniquement). */
+  showRoomModal = false;
+  editingRoomId: number | null = null;
+  savingRoom = false;
+  deletingRoomId: number | null = null;
+  roomForm = {
+    name: '',
+    capacity: 30,
+    location: ''
+  };
+
   /** Identité réelle : numéro étudiant du JWT -> /students/me. */
   selectedExamId: number | null = null;
   selectedSessionId: number | null = null;
@@ -70,25 +81,25 @@ export class SmartSpaceComponent implements OnInit, OnDestroy {
     courseId: number | null; title: string; examDate: string;
     durationMin: number; roomId: number | null; maxGrade: number;
   } = {
-    courseId: null, title: '', examDate: new Date().toISOString().slice(0, 10),
-    durationMin: 60, roomId: null, maxGrade: 20
-  };
+      courseId: null, title: '', examDate: new Date().toISOString().slice(0, 10),
+      durationMin: 60, roomId: null, maxGrade: 20
+    };
 
   questionForm: {
     examId: number | null; questionNumber: number; type: 'MCQ' | 'SHORT_ANSWER';
     text: string; maxPoints: number; optionA: string; optionB: string; optionC: string;
     optionD: string; correctLetter: string; referenceAnswer: string;
   } = {
-    examId: null, questionNumber: 1, type: 'MCQ', text: '', maxPoints: 2,
-    optionA: '', optionB: '', optionC: '', optionD: '', correctLetter: 'A', referenceAnswer: ''
-  };
+      examId: null, questionNumber: 1, type: 'MCQ', text: '', maxPoints: 2,
+      optionA: '', optionB: '', optionC: '', optionD: '', correctLetter: 'A', referenceAnswer: ''
+    };
 
   sessionForm: {
     examId: number | null; studentId: number | null; roomId: number | null;
     maxScore: number; durationMin: number;
   } = {
-    examId: null, studentId: null, roomId: null, maxScore: 10, durationMin: 60
-  };
+      examId: null, studentId: null, roomId: null, maxScore: 10, durationMin: 60
+    };
 
   toastMessage: string | null = null;
 
@@ -102,27 +113,32 @@ export class SmartSpaceComponent implements OnInit, OnDestroy {
   sessionsLoading = false;
   sessionsError: string | null = null;
 
-  constructor(private apiService: ApiService, public authService: AuthService) {}
+  constructor(private apiService: ApiService, public authService: AuthService) { }
 
   ngOnInit(): void {
     if (this.isStudent) {
       this.activeTab = 'exams';
     } else {
+      this.activeTab = 'rooms';
       this.loadRooms();
       this.loadReservations();
     }
     this.bookingForm.bookedBy = this.authService.currentUser?.username || '';
-    this.loadExams();
-    this.loadCoursesAndStudents();
-    if (this.isStudent) {
-      // Le profil étudiant est la source de vérité de l'identité (claim JWT -> /me).
-      this.apiService.getMyStudent().pipe(catchError(() => of(null))).subscribe(profile => {
-        this.myStudentId = profile?.id ?? null;
-        this.myStudentNumber = profile?.studentNumber ?? this.authService.currentUser?.studentNumber ?? null;
+    if (this.canAccessExams) {
+      this.loadExams();
+      this.loadCoursesAndStudents();
+      if (this.isStudent) {
+        // Le profil étudiant est la source de vérité de l'identité (claim JWT -> /me).
+        this.apiService.getMyStudent().pipe(catchError(() => of(null))).subscribe(profile => {
+          this.myStudentId = profile?.id ?? null;
+          this.myStudentNumber = profile?.studentNumber ?? this.authService.currentUser?.studentNumber ?? null;
+          this.loadSessions();
+        });
+      } else {
         this.loadSessions();
-      });
+      }
     } else {
-      this.loadSessions();
+      this.loadCoursesAndStudents();
     }
   }
 
@@ -138,8 +154,103 @@ export class SmartSpaceComponent implements OnInit, OnDestroy {
     return this.authService.role === 'student';
   }
 
+  get isAdmin(): boolean {
+    return this.authService.role === 'admin';
+  }
+
+  get isTeacher(): boolean {
+    return this.authService.role === 'teacher';
+  }
+
   get canPrepareExams(): boolean {
-    return this.authService.hasRole('ADMIN', 'TEACHER');
+    return this.isTeacher;
+  }
+
+  get canAccessExams(): boolean {
+    return !this.isAdmin;
+  }
+
+  isRoomReserved(roomId: string): boolean {
+    return this.reservations.some(r => String(r.roomId) === String(roomId));
+  }
+
+  openAddRoom(): void {
+    this.editingRoomId = null;
+    this.roomForm = { name: '', capacity: 30, location: '' };
+    this.showRoomModal = true;
+  }
+
+  openEditRoom(room: Room): void {
+    this.editingRoomId = Number(room.id);
+    this.roomForm = {
+      name: room.name || '',
+      capacity: Number(room.capacity || 30),
+      location: room.floor || ''
+    };
+    this.showRoomModal = true;
+  }
+
+  closeRoomModal(): void {
+    this.showRoomModal = false;
+    this.editingRoomId = null;
+  }
+
+  saveRoom(): void {
+    const name = this.roomForm.name.trim();
+    const location = this.roomForm.location.trim();
+    const capacity = Number(this.roomForm.capacity);
+    if (!name) {
+      this.showToast('Veuillez saisir le nom de la salle.');
+      return;
+    }
+    if (!capacity || capacity < 1) {
+      this.showToast('La capacité doit être supérieure à 0.');
+      return;
+    }
+    this.savingRoom = true;
+    const payload = { name, capacity, location: location || 'Campus IIT' };
+    const req$ = this.editingRoomId
+      ? this.apiService.updateRoom(this.editingRoomId, payload)
+      : this.apiService.createRoom(payload);
+
+    req$.subscribe({
+      next: () => {
+        this.savingRoom = false;
+        this.showToast(this.editingRoomId ? `Salle "${name}" modifiée.` : `Salle "${name}" ajoutée.`);
+        this.closeRoomModal();
+        this.loadRooms();
+      },
+      error: err => {
+        this.savingRoom = false;
+        this.showToast(err?.error?.message || 'Erreur lors de l\'enregistrement de la salle.');
+      }
+    });
+  }
+
+  deleteRoom(room: Room): void {
+    if (this.isRoomReserved(room.id)) {
+      this.showToast(`Impossible de supprimer "${room.name}" : cette salle est actuellement réservée.`);
+      return;
+    }
+    const id = Number(room.id);
+    if (!id || this.deletingRoomId === id) {
+      return;
+    }
+    if (!confirm(`Supprimer définitivement la salle "${room.name}" ?`)) {
+      return;
+    }
+    this.deletingRoomId = id;
+    this.apiService.deleteRoom(id).subscribe({
+      next: () => {
+        this.deletingRoomId = null;
+        this.showToast(`Salle "${room.name}" supprimée.`);
+        this.loadRooms();
+      },
+      error: err => {
+        this.deletingRoomId = null;
+        this.showToast(err?.error?.message || 'Impossible de supprimer cette salle.');
+      }
+    });
   }
 
   get selectedExam(): Exam | undefined {
@@ -507,7 +618,7 @@ export class SmartSpaceComponent implements OnInit, OnDestroy {
       return;
     }
     if (!forced && Object.keys(this.userAnswers).length < this.questions.length &&
-        !confirm('Vous n\'avez pas répondu à toutes les questions. Valider quand même ?')) {
+      !confirm('Vous n\'avez pas répondu à toutes les questions. Valider quand même ?')) {
       return;
     }
 
@@ -630,10 +741,10 @@ export class SmartSpaceComponent implements OnInit, OnDestroy {
     const texts = [f.optionA, f.optionB, f.optionC, f.optionD];
     const options = f.type === 'MCQ'
       ? letters.map((letter, i) => ({
-          optionLetter: letter,
-          optionText: texts[i] || '',
-          isCorrect: letter === f.correctLetter
-        })).filter(option => option.optionText.trim().length > 0)
+        optionLetter: letter,
+        optionText: texts[i] || '',
+        isCorrect: letter === f.correctLetter
+      })).filter(option => option.optionText.trim().length > 0)
       : [];
     if (f.type === 'MCQ') {
       if (options.length < 2) {

@@ -319,9 +319,26 @@
               <span class="format-chip"><i class="fa-solid fa-file-pdf text-danger"></i> {{ cert.deliveryFormat }}</span>
             </td>
             <td>
-              <span class="status-chip success">{{ cert.status }}</span>
+              <span class="status-chip"
+                    [class.success]="getDecision(cert) === 'APPROVED'"
+                    [class.danger]="getDecision(cert) === 'REJECTED'"
+                    [class.warning]="getDecision(cert) === 'PENDING'">
+                {{ certStatusLabel(cert) }}
+              </span>
             </td>
-            <td class="text-right">
+            <td class="text-right" style="white-space: nowrap;">
+              <button *ngIf="getDecision(cert) !== 'APPROVED'"
+                      class="btn btn-primary btn-sm"
+                      style="margin-right: 4px;"
+                      (click)="approveCertificate(cert)">
+                <i class="fa-solid fa-check"></i> Accepter
+              </button>
+              <button *ngIf="getDecision(cert) === 'PENDING'"
+                      class="btn btn-secondary btn-sm"
+                      style="margin-right: 4px; color: #b91c1c; border-color: #fecaca;"
+                      (click)="rejectCertificate(cert)">
+                <i class="fa-solid fa-xmark"></i> Refuser
+              </button>
               <button class="btn btn-secondary btn-sm" (click)="previewDocument(cert)">
                 <i class="fa-solid fa-eye"></i> Aperçu
               </button>
@@ -379,19 +396,19 @@
       </div>
 
       <div class="sheet-text-content">
-        <p>
+        <p *ngIf="!isTranscriptPreview">
           Le Directeur Général de l'<strong>Institut International de Technologie (IIT Sfax)</strong>, 
           établissement d'enseignement supérieur agréé par l'État, atteste par la présente que :
+        </p>
+        <p *ngIf="isTranscriptPreview">
+          La Direction de la Scolarité et des Examens de l'<strong>Institut International de Technologie (IIT Sfax)</strong> 
+          certifie l'authenticité du relevé de notes officiel ci-dessous concernant :
         </p>
 
         <div class="student-highlight-box mt-3 mb-3">
           <div class="sh-item">
             <span class="sh-k">L'étudiant(e) :</span>
             <span class="sh-v font-bold">{{ selectedCertificateForPreview.studentName.toUpperCase() }}</span>
-          </div>
-          <div class="sh-item">
-            <span class="sh-k">Titulaire de la CIN N° :</span>
-            <span class="sh-v font-mono">{{ selectedCertificateForPreview.studentCin }}</span>
           </div>
           <div class="sh-item">
             <span class="sh-k">Matricule :</span>
@@ -403,7 +420,7 @@
           </div>
           <div class="sh-item">
             <span class="sh-k">Niveau Académique :</span>
-            <span class="sh-v">{{ selectedCertificateForPreview.level }}</span>
+            <span class="sh-v">{{ formatLevel(selectedCertificateForPreview.level) }}</span>
           </div>
           <div class="sh-item">
             <span class="sh-k">Année Universitaire :</span>
@@ -411,13 +428,54 @@
           </div>
         </div>
 
-        <p class="mt-3">
+        <!-- CONTENU SPÉCIFIQUE : RELEVÉ DE NOTES -->
+        <div *ngIf="isTranscriptPreview" class="mt-3">
+          <table class="clean-table" style="border: 1px solid #e2e8f0; border-radius: 6px; overflow: hidden;">
+            <thead>
+              <tr>
+                <th>Évaluation / Matière</th>
+                <th>Note Examen</th>
+                <th>Session</th>
+                <th>Décision</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let r of previewStudentResults">
+                <td>{{ r.comment || ('Examen #' + (r.examId ?? r.id)) }}</td>
+                <td><strong>{{ r.grade }} / 20</strong></td>
+                <td>{{ r.sessionType || 'NORMAL' }}</td>
+                <td>
+                  <span class="status-chip" [class.success]="r.grade >= 10" [class.warning]="r.grade < 10">
+                    {{ r.grade >= 10 ? 'Admis' : 'Rattrapage' }}
+                  </span>
+                </td>
+              </tr>
+              <tr *ngIf="previewStudentResults.length === 0">
+                <td colspan="4" class="text-center text-muted">Aucune note enregistrée pour cet étudiant pour le moment.</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="mt-3" *ngIf="previewStudentAverage !== null">
+            <strong>Moyenne Générale Calculée :</strong> {{ previewStudentAverage }} / 20
+            ({{ previewStudentAverage >= 10 ? 'Admis' : 'Ajourné / Rattrapage' }}).
+          </p>
+        </div>
+
+        <!-- CONTENU SPÉCIFIQUE : ATTESTATION DE RÉUSSITE -->
+        <p class="mt-3" *ngIf="isSuccessPreview">
+          A satisfait avec succès aux épreuves et examens de son niveau académique au titre de l'année universitaire
+          <strong>{{ selectedCertificateForPreview.academicYear }}</strong>
+          <span *ngIf="previewStudentAverage !== null"> avec une moyenne de <strong>{{ previewStudentAverage }} / 20</strong></span>.
+        </p>
+
+        <!-- CONTENU SPÉCIFIQUE : CERTIFICAT DE SCOLARITÉ -->
+        <p class="mt-3" *ngIf="!isTranscriptPreview && !isSuccessPreview">
           Est régulièrement inscrit(e) sur les registres universitaires de l'IIT et satisfait à l'ensemble 
           des obligations pédagogiques et administratives requises par les règlements intérieurs de l'institut.
         </p>
 
-        <p>
-          La présente attestation est délivrée à l'intéressé(e) pour servir et valoir ce que de droit.
+        <p class="mt-2">
+          Le présent document officiel est délivré à l'intéressé(e) pour servir et valoir ce que de droit.
         </p>
       </div>
 
@@ -428,7 +486,7 @@
         </div>
 
         <div class="stamp-signature-area">
-          <div class="date-mention">Fait à Sfax, le {{ selectedCertificateForPreview.dateRequested }}</div>
+          <div class="date-mention">Fait à Sfax, le {{ previewDate }}</div>
           <div class="director-mention">Le Directeur Général de l'IIT</div>
 
           <div class="circular-rubber-stamp">
